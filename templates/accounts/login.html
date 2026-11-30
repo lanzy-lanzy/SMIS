@@ -8,12 +8,12 @@
     <meta name="theme-color" content="#0B1531">
     <meta name="description" content="Official sign in to the School Management Information System of Paquito S. Yu Memorial National High School.">
     <title>Portal Sign In | SMIS</title>
+    <link rel="preload" as="image" href="{% static 'images/campus-hero.jpg' %}">
     <link rel="stylesheet" href="{% versioned_static 'css/output.css' %}">
     <script defer src="{% versioned_static 'js/login.js' %}"></script>
     <style>
         .login-form-shell input[type="text"],
-        .login-form-shell input[type="password"],
-        .login-form-shell input[type="email"] {
+        .login-form-shell input[type="password"] {
             width: 100%;
             min-height: 2.95rem;
             border-radius: 0.5rem;
@@ -25,13 +25,9 @@
             box-shadow: none;
             transition: border-color 160ms ease, box-shadow 160ms ease;
         }
-        .login-form-shell input[type="password"] {
-            padding-right: 2.75rem;
-        }
+        .login-form-shell input[type="password"] { padding-right: 2.75rem; }
         .login-form-shell input[type="text"]:hover,
-        .login-form-shell input[type="password"]:hover {
-            border-color: #94a3b8;
-        }
+        .login-form-shell input[type="password"]:hover { border-color: #94a3b8; }
         .login-form-shell input[type="text"]:focus,
         .login-form-shell input[type="password"]:focus {
             border-color: #1b2a5b;
@@ -40,107 +36,35 @@
         }
     </style>
 </head>
-<body class="min-h-full bg-white text-slate-800 antialiased">
-    <main class="grid min-h-screen lg:grid-cols-12">
-        <!-- Left Institutional Showcase Panel -->
-        <section class="relative hidden overflow-hidden bg-[#0B1531] text-white lg:col-span-7 lg:flex lg:flex-col lg:justify-between border-r-2 border-[#d4a52b]/70">
-            <!-- Campus photo backdrop -->
-            <img src="{% static 'images/campus-hero.jpg' %}" alt="" aria-hidden="true"
-                 class="pointer-events-none absolute inset-0 h-full w-full object-cover object-[60%_35%] opacity-45">
-            <div class="pointer-events-none absolute inset-0" aria-hidden="true"
-                 style="background: linear-gradient(115deg, rgba(8, 17, 40, 0.95) 0%, rgba(13, 25, 56, 0.88) 52%, rgba(15, 29, 64, 0.62) 100%);"></div>
-            <div class="landing-hero-grid pointer-events-none absolute inset-0 opacity-45" aria-hidden="true"></div>
+<body class="min-h-full bg-[#0B1531] antialiased">
+    <main class="relative isolate flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 py-10 sm:px-6">
+        <!-- Full-page school background -->
+        <img src="{% static 'images/campus-hero.jpg' %}" alt="" aria-hidden="true"
+             class="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover object-[60%_35%]">
+        <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true"
+             style="background: linear-gradient(180deg, rgba(8,17,40,0.82) 0%, rgba(13,25,56,0.72) 50%, rgba(8,17,40,0.88) 100%);"></div>
+        <div class="landing-hero-grid pointer-events-none absolute inset-0 -z-10 opacity-40" aria-hidden="true"></div>
 
-            <!-- Top Official Header -->
-            <header class="relative z-10 flex items-center justify-between gap-4 border-b border-white/10 px-10 py-6 xl:px-14">
-                <a href="{% url 'dashboard:landing' %}" class="flex items-center gap-3.5">
-                    <img src="{% static 'images/psyu-logo.png' %}" alt="Paquito S. Yu Memorial NHS seal" class="h-11 w-11 shrink-0 rounded-full bg-white object-cover p-0.5 shadow-sm">
-                    <div class="border-l border-white/20 pl-3.5">
-                        <span class="block text-sm font-bold tracking-[0.16em] text-white">SMIS</span>
-                        <span class="block text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-300">Paquito S. Yu Memorial NHS</span>
-                    </div>
-                </a>
-                <img src="{% static 'images/deped-logo.png' %}" alt="Department of Education seal" class="h-10 w-10 shrink-0 rounded-full bg-white object-cover p-0.5 opacity-95">
-            </header>
-
-            <!-- Editorial Institutional Statement -->
-            <div class="relative z-10 max-w-xl px-10 py-12 xl:px-14">
-                <div class="landing-hero-eyebrow">
-                    <span class="landing-gold-rule" aria-hidden="true"></span>
-                    <span>Republic of the Philippines &middot; DepEd</span>
-                </div>
-
-                <h1 class="mt-6 text-4xl font-bold leading-[1.1] tracking-[-0.03em] text-white xl:text-[2.85rem]">
-                    Trusted academic records begin with <em class="landing-serif landing-serif-gold">responsible access.</em>
-                </h1>
-
-                <p class="mt-5 max-w-lg text-[0.96rem] leading-7 text-slate-300">
-                    Sign in to the official School Management Information System to manage learner records, grade validation, Form 137 preparation, and DepEd-aligned reporting.
-                </p>
-
-                <dl class="mt-10 grid grid-cols-3 gap-6 border-t border-white/15 pt-7">
-                    <div>
-                        <dt class="text-[10px] font-bold uppercase tracking-[0.16em] text-accent">Access</dt>
-                        <dd class="mt-1.5 text-sm font-semibold text-white">Role-Based</dd>
-                    </div>
-                    <div>
-                        <dt class="text-[10px] font-bold uppercase tracking-[0.16em] text-accent">Standards</dt>
-                        <dd class="mt-1.5 text-sm font-semibold text-white">SF9, SF10 &amp; SF6</dd>
-                    </div>
-                    <div>
-                        <dt class="text-[10px] font-bold uppercase tracking-[0.16em] text-accent">Governance</dt>
-                        <dd class="mt-1.5 text-sm font-semibold text-white">Audit Logged</dd>
-                    </div>
-                </dl>
-            </div>
-
-            <!-- Footer line -->
-            <footer class="relative z-10 flex items-center justify-between border-t border-white/10 px-10 py-5 text-xs text-slate-400 xl:px-14">
-                <span>Dumingag, Zamboanga del Sur</span>
-                <span>&copy; {% now "Y" %} Paquito S. Yu Memorial National High School</span>
-            </footer>
-        </section>
-
-        <!-- Right Docked Formal Sign-In Column (Left-Aligned, Not Centered) -->
-        <section class="login-form-shell flex min-h-screen flex-col justify-between bg-white lg:col-span-5">
-            <!-- Top bar -->
-            <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4 sm:px-10 lg:px-12">
-                <a href="{% url 'dashboard:landing' %}" class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-slate-600 transition-colors hover:text-[#0F1B3D]">
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 12H5m5 5l-5-5 5-5"/></svg>
-                    Back to Home
-                </a>
-                <span class="inline-flex items-center gap-1.5 rounded border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-600">
-                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-                    Secure Portal
-                </span>
-            </div>
-
-            <!-- Mobile Institutional Header Strip -->
-            <div class="flex items-center gap-3 border-b border-slate-200 bg-[#0B1531] px-6 py-4 text-white lg:hidden">
-                <img src="{% static 'images/psyu-logo.png' %}" alt="PSYU MNHS Seal" class="h-10 w-10 shrink-0 rounded-full bg-white object-cover p-0.5">
-                <div class="min-w-0">
-                    <p class="text-xs font-bold tracking-[0.14em] text-white">SMIS</p>
-                    <p class="truncate text-[11px] text-slate-300">Paquito S. Yu Memorial National High School</p>
-                </div>
-            </div>
-
-            <!-- Main Form Area (Left-Aligned, Full Column Flow) -->
-            <div class="flex flex-1 flex-col justify-center px-6 py-10 sm:px-10 lg:px-12 xl:px-16">
-                <div class="w-full max-w-md">
-                    <div class="flex items-center gap-3">
-                        <span class="h-0.5 w-7 bg-[#d4a52b]" aria-hidden="true"></span>
-                        <span class="text-[11px] font-bold uppercase tracking-[0.18em] text-[#1f3b8a]">Portal Authentication</span>
+        <!-- Centered login card -->
+        <div class="login-form-shell w-full max-w-[26rem]">
+            <div class="overflow-hidden rounded-xl border border-white/20 border-t-[3px] border-t-[#eab831] bg-white shadow-[0_32px_64px_-28px_rgba(4,9,24,0.85)]">
+                <div class="px-6 pb-7 pt-7 sm:px-8 sm:pb-8">
+                    <div class="flex flex-col items-center text-center">
+                        <div class="flex items-center gap-3">
+                            <img src="{% static 'images/psyu-logo.png' %}" alt="Paquito S. Yu Memorial NHS seal" class="h-14 w-14 rounded-full bg-white object-cover p-0.5 ring-1 ring-slate-200">
+                            <img src="{% static 'images/deped-logo.png' %}" alt="Department of Education seal" class="h-14 w-14 rounded-full bg-white object-cover p-0.5 ring-1 ring-slate-200">
+                        </div>
+                        <p class="mt-4 text-[11px] font-bold uppercase tracking-[0.18em] text-[#1f3b8a]">School Management Information System</p>
+                        <p class="mt-1 text-sm font-semibold text-[#0F1B3D]">Paquito S. Yu Memorial National High School</p>
                     </div>
 
-                    <h2 class="mt-4 text-2xl font-bold tracking-[-0.025em] text-[#0F1B3D] sm:text-[1.75rem]">
-                        Sign in to your account
-                    </h2>
-                    <p class="mt-2 text-sm leading-6 text-slate-600">
-                        Enter your institution-issued credentials to access your assigned workspace.
-                    </p>
+                    <div class="my-5 h-px bg-slate-200"></div>
+
+                    <h1 class="text-xl font-bold tracking-[-0.02em] text-[#0F1B3D]">Sign in to your account</h1>
+                    <p class="mt-1 text-sm leading-6 text-slate-600">Use your institution-issued credentials.</p>
 
                     {% if form.errors %}
-                    <div role="alert" class="mt-6 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                    <div role="alert" class="mt-5 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
                         <svg class="mt-0.5 h-4 w-4 shrink-0 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
                         <div>
                             <p class="font-semibold">Unable to sign in</p>
@@ -149,7 +73,7 @@
                     </div>
                     {% endif %}
 
-                    <form method="post" data-login-form class="mt-7 space-y-5">
+                    <form method="post" data-login-form class="mt-5 space-y-4">
                         {% csrf_token %}
                         {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
 
@@ -179,31 +103,32 @@
                             </div>
                         </div>
 
-                        <div class="pt-1">
-                            <button type="submit" data-login-submit
-                                    class="inline-flex min-h-[3.05rem] w-full items-center justify-center gap-2 rounded-lg bg-[#0F1B3D] px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1B2A5B] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60">
-                                <svg data-spinner class="hidden h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                                    <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"/>
-                                </svg>
-                                <span data-submit-label>Sign In to Portal</span>
-                                <svg data-submit-arrow class="h-4 w-4 text-[#eab831]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-5-5l5 5-5 5"/></svg>
-                            </button>
-                        </div>
+                        <button type="submit" data-login-submit
+                                class="inline-flex min-h-[3.05rem] w-full items-center justify-center gap-2 rounded-lg bg-[#0F1B3D] px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1B2A5B] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60">
+                            <svg data-spinner class="hidden h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                                <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"/>
+                            </svg>
+                            <span data-submit-label>Sign In to Portal</span>
+                            <svg data-submit-arrow class="h-4 w-4 text-[#eab831]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-5-5l5 5-5 5"/></svg>
+                        </button>
                     </form>
+                </div>
 
-                    <div class="mt-8 border-t border-slate-200 pt-5 text-xs leading-5 text-slate-500">
-                        <p class="font-semibold text-slate-700">Authorized Access Notice</p>
-                        <p class="mt-1">This portal is restricted to school administrators, registrars, faculty, and registered learners. For password or account issues, please contact the School Administrator.</p>
-                    </div>
+                <div class="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-6 py-3 text-xs sm:px-8">
+                    <a href="{% url 'dashboard:landing' %}" class="inline-flex items-center gap-1.5 font-semibold text-slate-600 transition-colors hover:text-[#0F1B3D]">
+                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 12H5m5 5l-5-5 5-5"/></svg>
+                        Back to Home
+                    </a>
+                    <span class="inline-flex items-center gap-1.5 text-slate-500"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Secure Portal</span>
                 </div>
             </div>
 
-            <!-- Bottom footer -->
-            <div class="border-t border-slate-200 bg-slate-50/70 px-6 py-4 text-xs text-slate-500 sm:px-10 lg:px-12">
-                Paquito S. Yu Memorial National High School &middot; School Management Information System
-            </div>
-        </section>
+            <p class="mt-5 text-center text-xs leading-5 text-slate-300">
+                Restricted to authorized school personnel and registered learners.<br>
+                <span class="text-slate-400">&copy; {% now "Y" %} Paquito S. Yu Memorial National High School</span>
+            </p>
+        </div>
     </main>
 </body>
 </html>
