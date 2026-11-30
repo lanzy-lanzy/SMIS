@@ -45,6 +45,8 @@
             overflow: hidden;
             pointer-events: none;
         }
+        .login-wave-side { position: absolute; inset: 0; }
+        .login-wave-side-right { transform: scaleX(-1); }
         .login-wave { position: absolute; inset-inline: 0; }
         .login-wave-top {
             top: 0;
@@ -62,22 +64,23 @@
         }
         .login-wave-bottom {
             bottom: 0;
+            right: 50%;
             height: clamp(5rem, 21vw, 19rem);
         }
         .login-wave-bottom-light {
-            background: linear-gradient(110deg, #83bcff63, #346bb54a 49%, #79b6ff70);
-            clip-path: polygon(0 0, 20% 61%, 48% 100%, 67% 84%, 100% 32%, 100% 100%, 0 100%);
-            clip-path: shape(from 0 0%, curve to 51% 100% with 17% 52% / 33% 100%, curve to 100% 32% with 69% 98% / 88% 51%, line to 100% 100%, line to 0 100%, close);
+            background: linear-gradient(110deg, #83bcff63, #346bb54a);
+            clip-path: polygon(0 0, 40% 61%, 75% 92%, 100% 100%, 0 100%);
+            clip-path: shape(from 0 0%, curve to 100% 100% with 34% 52% / 66% 100%, line to 0 100%, close);
         }
         .login-wave-bottom-gold {
-            background: linear-gradient(113deg, #f3b81c, #ffdf40 18%, #e89b06 46%, #ffce29 72%, #b97917);
-            clip-path: polygon(0 39%, 25% 80%, 50% 100%, 73% 81%, 91% 66%, 100% 80%, 100% 100%, 0 100%);
-            clip-path: shape(from 0 39%, curve to 51% 100% with 14% 32% / 28% 106%, curve to 100% 81% with 71% 103% / 83% 29%, line to 100% 100%, line to 0 100%, close);
+            background: linear-gradient(113deg, #f3b81c, #ffdf40 36%, #e89b06);
+            clip-path: polygon(0 39%, 26% 52%, 50% 80%, 76% 95%, 100% 100%, 0 100%);
+            clip-path: shape(from 0 39%, curve to 100% 100% with 28% 32% / 56% 106%, line to 0 100%, close);
         }
         .login-wave-bottom-blue {
-            background: linear-gradient(155deg, #053895, #051e54 64%);
-            clip-path: polygon(0 40%, 25% 86%, 50% 100%, 75% 88%, 91% 77%, 100% 92%, 100% 100%, 0 100%);
-            clip-path: shape(from 0 40%, curve to 51% 100% with 15% 51% / 22% 104%, curve to 100% 93% with 74% 103% / 88% 53%, line to 100% 100%, line to 0 100%, close);
+            background: linear-gradient(155deg, #053895, #051e54 85%);
+            clip-path: polygon(0 41%, 26% 62%, 50% 86%, 76% 98%, 100% 100%, 0 100%);
+            clip-path: shape(from 0 41%, curve to 100% 100% with 30% 53% / 44% 104%, line to 0 100%, close);
         }
         .login-form-shell { width: min(100%, clamp(29rem, 34.45vw, 36rem)); }
         .login-card {
@@ -177,11 +180,15 @@
         </picture>
         <div class="login-campus pointer-events-none absolute inset-0 -z-10" aria-hidden="true"></div>
         <div class="login-waves" aria-hidden="true">
-            <div class="login-wave login-wave-top-blue"></div>
-            <div class="login-wave login-wave-top"></div>
-            <div class="login-wave login-wave-bottom login-wave-bottom-light"></div>
-            <div class="login-wave login-wave-bottom login-wave-bottom-gold"></div>
-            <div class="login-wave login-wave-bottom login-wave-bottom-blue"></div>
+            {% for side in "lr" %}
+            <div class="login-wave-side{% if side == 'r' %} login-wave-side-right{% endif %}">
+                <div class="login-wave login-wave-top-blue"></div>
+                <div class="login-wave login-wave-top"></div>
+                <div class="login-wave login-wave-bottom login-wave-bottom-light"></div>
+                <div class="login-wave login-wave-bottom login-wave-bottom-gold"></div>
+                <div class="login-wave login-wave-bottom login-wave-bottom-blue"></div>
+            </div>
+            {% endfor %}
         </div>
 
         <div class="login-form-shell">
