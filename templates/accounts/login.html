@@ -14,123 +14,205 @@
     <link rel="stylesheet" href="{% versioned_static 'css/output.css' %}">
     <script defer src="{% versioned_static 'js/login.js' %}"></script>
     <style>
+        .login-page { min-height: 100svh; }
+        .login-campus {
+            background: linear-gradient(180deg, rgba(3, 18, 45, .89), rgba(6, 62, 139, .64) 45%, rgba(2, 22, 65, .93));
+        }
+        .login-ribbon {
+            position: absolute;
+            pointer-events: none;
+            z-index: -1;
+            border-radius: 50%;
+        }
+        .login-ribbon-top {
+            top: clamp(-29rem, -28vw, -12rem);
+            left: -19%;
+            width: min(77rem, 95vw);
+            height: clamp(17rem, 34vw, 33rem);
+            transform: rotate(-17deg);
+            border-bottom: clamp(.6rem, 2vw, 1.65rem) solid #eab831;
+            box-shadow: 0 1.6rem 0 rgba(13, 55, 148, .74), 0 3rem 0 rgba(81, 145, 213, .28);
+        }
+        .login-ribbon-bottom {
+            bottom: clamp(-22rem, -19vw, -8rem);
+            width: max(75vw, 28rem);
+            height: clamp(13rem, 30vw, 29rem);
+            background: #05265f;
+            border-top: clamp(.5rem, 1.7vw, 1.4rem) solid #f2ba34;
+            box-shadow: 0 -1.2rem 0 rgba(84, 150, 222, .22), inset 0 1.2rem 0 rgba(10, 56, 156, .8);
+        }
+        .login-ribbon-left { left: -33%; transform: rotate(13deg); }
+        .login-ribbon-right { right: -36%; transform: rotate(-11deg); }
+        .login-form-shell { width: min(100%, 33.5rem); }
+        .login-card {
+            padding: clamp(1.2rem, 4vw, 2.8rem);
+            padding-block: clamp(1.3rem, 3.5vw, 1.8rem);
+            border: 2px solid #eab831;
+            border-radius: clamp(1.4rem, 4vw, 2.7rem);
+            background: linear-gradient(160deg, #eef2f8, #fff 27%);
+            box-shadow: 0 24px 70px rgba(3, 17, 45, .42);
+            color: #0b2350;
+        }
+        .login-seal { width: clamp(3.5rem, 8vw, 4.8rem); height: auto; aspect-ratio: 1; object-fit: contain; border-radius: 50%; }
+        .login-system { font-size: clamp(.63rem, 1.3vw, .9rem); letter-spacing: .13em; }
+        .login-school { font-size: clamp(.98rem, 2vw, 1.25rem); }
+        .login-divider { position: relative; margin-block: 1.45rem; border-top: 1px solid #dbe2ea; }
+        .login-divider::after {
+            content: "";
+            position: absolute;
+            left: 50%;
+            width: 6.75rem;
+            height: .32rem;
+            border-radius: 999px;
+            background: #eab831;
+            transform: translate(-50%, -50%);
+        }
+        .login-heading { font-size: clamp(1.32rem, 3vw, 1.8rem); line-height: 1.2; }
+        .login-card form { margin-top: 1.5rem; }
+        .login-card label { color: #0b2350; font-size: .9rem; font-weight: 750; letter-spacing: .08em; }
         .login-form-shell input[type="text"],
         .login-form-shell input[type="password"] {
             width: 100%;
-            min-height: 2.95rem;
-            border-radius: 0.5rem;
-            border: 1px solid #cbd5e1;
-            background-color: #ffffff;
-            padding: 0.65rem 0.9rem;
+            min-height: 3.35rem;
+            border-radius: .65rem;
+            border: 1px solid #bdc9d9;
+            background: #fff;
+            padding: .65rem 1rem;
             color: #0f172a;
-            font-size: 0.925rem;
-            box-shadow: none;
-            transition: border-color 160ms ease, box-shadow 160ms ease;
+            font-size: 1rem;
         }
-        .login-form-shell input[type="password"] { padding-right: 2.75rem; }
-        .login-form-shell input[type="text"]:hover,
-        .login-form-shell input[type="password"]:hover { border-color: #94a3b8; }
-        .login-form-shell input[type="text"]:focus,
-        .login-form-shell input[type="password"]:focus {
-            border-color: #1b2a5b;
-            box-shadow: 0 0 0 3px rgba(27, 42, 91, 0.14);
-            outline: none;
+        .login-form-shell #id_password { padding-right: 3rem; }
+        .login-form-shell input:focus { outline: 2px solid #215396; outline-offset: -1px; }
+        .login-submit {
+            position: relative;
+            display: flex;
+            width: 100%;
+            min-height: 3.7rem;
+            align-items: center;
+            justify-content: center;
+            gap: .65rem;
+            border-radius: 999px;
+            padding: .65rem 3rem;
+            background: linear-gradient(#073567, #041e4b);
+            color: white;
+            font-size: clamp(.97rem, 2vw, 1.25rem);
+            font-weight: 700;
+            box-shadow: 0 5px 16px rgba(9, 49, 103, .25);
+        }
+        .login-submit:hover:not(:disabled) { background: #123e76; }
+        .login-submit:focus-visible { outline: 2px solid #215396; outline-offset: 3px; }
+        .login-submit:disabled { opacity: .75; cursor: wait; }
+        .login-submit [data-submit-arrow] { position: absolute; right: 1.45rem; color: #ffd05f; }
+        .login-submit[aria-busy="true"] .login-enter-icon { display: none; }
+        .login-card-footer {
+            margin-top: 1.6rem;
+            padding-top: 1rem;
+            border-top: 1px solid #dbe2ea;
+            font-size: clamp(.76rem, 2vw, .95rem);
+            font-weight: 700;
+        }
+        .login-status-dot { width: .65rem; height: .65rem; border-radius: 50%; background: #15803d; }
+        .login-notice { color: #f1f5fd; font-size: .88rem; line-height: 1.55; }
+        @media (max-width: 480px) {
+            .login-ribbon-bottom { bottom: -10rem; }
+            .login-divider { margin-block: 1.05rem; }
+            .login-card form { margin-top: 1.15rem; }
+            .login-card-footer { margin-top: 1.2rem; }
         }
     </style>
 </head>
 <body class="min-h-full bg-[#0B1531] antialiased">
-    <main class="relative isolate flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 py-10 sm:px-6">
+    <main class="login-page relative isolate flex flex-col items-center justify-center overflow-hidden px-4 py-6 sm:px-6">
         <!-- Full-page school campus background -->
         <picture class="pointer-events-none absolute inset-0 -z-20" aria-hidden="true">
             <source media="(max-width: 767px)" srcset="{% static 'images/campus-hero-sm.jpg' %}">
             <img src="{% static 'images/campus-hero.jpg' %}" alt="" class="h-full w-full object-cover object-[60%_35%]">
         </picture>
-        <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true"
-             style="background: linear-gradient(180deg, rgba(8, 17, 40, 0.72) 0%, rgba(13, 25, 56, 0.62) 50%, rgba(8, 17, 40, 0.84) 100%);"></div>
-        <div class="landing-hero-grid pointer-events-none absolute inset-0 -z-10 opacity-35" aria-hidden="true"></div>
+        <div class="login-campus pointer-events-none absolute inset-0 -z-10" aria-hidden="true"></div>
+        <div class="login-ribbon login-ribbon-top" aria-hidden="true"></div>
+        <div class="login-ribbon login-ribbon-bottom login-ribbon-left" aria-hidden="true"></div>
+        <div class="login-ribbon login-ribbon-bottom login-ribbon-right" aria-hidden="true"></div>
 
-        <!-- Centered login card -->
-        <div class="login-form-shell w-full max-w-[26rem]">
-            <div class="overflow-hidden rounded-xl border border-white/20 border-t-[3px] border-t-[#eab831] bg-white shadow-[0_32px_64px_-28px_rgba(4,9,24,0.85)]">
-                <div class="px-6 pb-7 pt-7 sm:px-8 sm:pb-8">
-                    <div class="flex flex-col items-center text-center">
-                        <div class="flex items-center gap-3">
-                            <img src="{% static 'images/psyu-logo.png' %}" alt="Paquito S. Yu Memorial NHS seal" class="h-14 w-14 rounded-full bg-white object-cover p-0.5 ring-1 ring-slate-200">
-                            <img src="{% static 'images/deped-logo.png' %}" alt="Department of Education seal" class="h-14 w-14 rounded-full bg-white object-cover p-0.5 ring-1 ring-slate-200">
-                        </div>
-                        <p class="mt-4 text-[11px] font-bold uppercase tracking-[0.18em] text-[#1f3b8a]">School Management Information System</p>
-                        <p class="mt-1 text-sm font-semibold text-[#0F1B3D]">Paquito S. Yu Memorial National High School</p>
+        <div class="login-form-shell">
+            <div class="login-card">
+                <div class="flex flex-col items-center text-center">
+                    <div class="flex items-center gap-5">
+                        <img src="{% static 'images/psyu-logo.png' %}" alt="Paquito S. Yu Memorial NHS seal" class="login-seal">
+                        <img src="{% static 'images/deped-logo.png' %}" alt="Department of Education seal" class="login-seal">
                     </div>
-
-                    <div class="my-5 h-px bg-slate-200"></div>
-
-                    <h1 class="text-xl font-bold tracking-[-0.02em] text-[#0F1B3D]">Sign in to your account</h1>
-                    <p class="mt-1 text-sm leading-6 text-slate-600">Use your institution-issued credentials.</p>
-
-                    {% if form.errors %}
-                    <div role="alert" class="mt-5 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-                        <svg class="mt-0.5 h-4 w-4 shrink-0 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
-                        <div>
-                            <p class="font-semibold">Unable to sign in</p>
-                            <p class="mt-0.5 text-xs text-red-700">Please verify your username and password and try again.</p>
-                        </div>
-                    </div>
-                    {% endif %}
-
-                    <form method="post" data-login-form class="mt-5 space-y-4">
-                        {% csrf_token %}
-                        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-
-                        <div>
-                            <label for="{{ form.username.id_for_label }}" class="mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-700">Username</label>
-                            {{ form.username }}
-                        </div>
-
-                        <div>
-                            <div class="mb-1.5 flex items-center justify-between">
-                                <label for="{{ form.password.id_for_label }}" class="block text-xs font-semibold uppercase tracking-[0.08em] text-slate-700">Password</label>
-                                <span class="text-[11px] text-slate-400">Case sensitive</span>
-                            </div>
-                            <div class="relative">
-                                {{ form.password }}
-                                <button type="button" data-password-toggle
-                                        class="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-slate-400 transition-colors hover:text-slate-700"
-                                        aria-label="Show password" aria-pressed="false" title="Show password">
-                                    <svg data-eye-open class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/>
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                    </svg>
-                                    <svg data-eye-closed class="hidden h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88"/>
-                                    </svg>
-                                </button>
-                            </div>
-                        </div>
-
-                        <button type="submit" data-login-submit
-                                class="inline-flex min-h-[3.05rem] w-full items-center justify-center gap-2 rounded-lg bg-[#0F1B3D] px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1B2A5B] active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60">
-                            <svg data-spinner class="hidden h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                                <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"/>
-                            </svg>
-                            <span data-submit-label>Sign In to Portal</span>
-                            <svg data-submit-arrow class="h-4 w-4 text-[#eab831]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-5-5l5 5-5 5"/></svg>
-                        </button>
-                    </form>
+                    <p class="login-system mt-4 font-bold uppercase">School Management Information System</p>
+                    <p class="login-school mt-1 font-bold">Paquito S. Yu Memorial National High School</p>
                 </div>
 
-                <div class="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-6 py-3 text-xs sm:px-8">
-                    <a href="{% url 'dashboard:landing' %}" class="inline-flex items-center gap-1.5 font-semibold text-slate-600 transition-colors hover:text-[#0F1B3D]">
+                <div class="login-divider" aria-hidden="true"></div>
+
+                <h1 class="login-heading font-bold tracking-tight">Sign in to your account</h1>
+                <p class="mt-1 text-sm leading-6 text-slate-600">Use your institution-issued credentials.</p>
+
+                {% if form.errors %}
+                <div role="alert" class="mt-5 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                    <svg class="mt-0.5 h-4 w-4 shrink-0 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+                    <div>
+                        <p class="font-semibold">Unable to sign in</p>
+                        <p class="mt-0.5 text-xs text-red-700">Please verify your username and password and try again.</p>
+                    </div>
+                </div>
+                {% endif %}
+
+                <form method="post" data-login-form class="space-y-5">
+                    {% csrf_token %}
+                    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+                    <div>
+                        <label for="{{ form.username.id_for_label }}" class="mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-slate-700">Username</label>
+                        {{ form.username }}
+                    </div>
+
+                    <div>
+                        <div class="mb-1.5 flex items-center justify-between">
+                            <label for="{{ form.password.id_for_label }}" class="block text-xs font-semibold uppercase tracking-[0.08em] text-slate-700">Password</label>
+                            <span class="text-sm text-slate-600">Case sensitive</span>
+                        </div>
+                        <div class="relative">
+                            {{ form.password }}
+                            <button type="button" data-password-toggle
+                                    class="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-[#0b2350] transition-colors hover:text-blue-700"
+                                    aria-label="Show password" aria-pressed="false" title="Show password">
+                                <svg data-eye-open class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                </svg>
+                                <svg data-eye-closed class="hidden h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" data-login-submit
+                            class="login-submit">
+                        <svg class="login-enter-icon h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M14 8l4 4-4 4m4-4H3m7-5V5a2 2 0 012-2h7a2 2 0 012 2v14a2 2 0 01-2 2h-7a2 2 0 01-2-2v-2"/></svg>
+                        <svg data-spinner class="hidden h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                            <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"/>
+                        </svg>
+                        <span data-submit-label>Sign In to Portal</span>
+                        <svg data-submit-arrow class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-5-5l5 5-5 5"/></svg>
+                    </button>
+                </form>
+
+                <div class="login-card-footer flex items-center justify-between gap-3">
+                    <a href="{% url 'dashboard:landing' %}" class="inline-flex items-center gap-1.5 transition-colors hover:text-blue-700">
                         <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 12H5m5 5l-5-5 5-5"/></svg>
                         Back to Home
                     </a>
-                    <span class="inline-flex items-center gap-1.5 text-slate-500"><span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>Secure Portal</span>
+                    <span class="inline-flex items-center gap-2"><span class="login-status-dot" aria-hidden="true"></span>Secure Portal</span>
                 </div>
             </div>
 
-            <p class="mt-5 text-center text-xs leading-5 text-slate-300">
+            <p class="login-notice mt-5 text-center">
                 Restricted to authorized school personnel and registered learners.<br>
-                <span class="text-slate-400">&copy; {% now "Y" %} Paquito S. Yu Memorial National High School</span>
+                &copy; {% now "Y" %} Paquito S. Yu Memorial National High School
             </p>
         </div>
     </main>
