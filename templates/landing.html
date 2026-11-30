@@ -9,13 +9,13 @@
     <meta name="description" content="Official School Management Information System of Paquito S. Yu Memorial National High School. Centralized learner records, grade validation, Form 137 preparation, and DepEd-aligned reporting.">
     <meta property="og:type" content="website">
     <meta property="og:title" content="SMIS | Paquito S. Yu Memorial National High School">
-    <meta property="og:description" content="Official School Management Information System for learner records, academic workflows, grade validation, Form 137 preparation, and institutional reporting.">
+    <meta property="og:description" content="Official School Management Information System for learner records, grade validation, Form 137 preparation, and school reporting.">
     <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'images/og-smis.png' %}">
     <meta property="og:image:width" content="1733">
     <meta property="og:image:height" content="907">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="SMIS | Paquito S. Yu Memorial National High School">
-    <meta name="twitter:description" content="Institutional excellence in academic record-keeping.">
+    <meta name="twitter:description" content="Every learner record, in one orderly system.">
     <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'images/og-smis.png' %}">
     <title>SMIS | Paquito S. Yu Memorial National High School</title>
     <script>document.documentElement.classList.add('js');</script>
@@ -31,39 +31,29 @@
     <a href="#main-content" class="fixed left-4 top-4 z-[70] -translate-y-24 rounded-md bg-primary-dark px-4 py-2 text-sm font-semibold text-white shadow-lg transition focus:translate-y-0">Skip to main content</a>
 
     <header id="site-header" class="site-header fixed inset-x-0 top-0 z-50">
-        <!-- Official institutional utility bar -->
-        <div class="site-utility-bar hidden border-b border-white/10 bg-[#081128] text-[11px] text-slate-300 sm:block">
+        <!-- Slim Institutional Bar -->
+        <div class="hidden border-b border-white/10 bg-[#081128] text-[11px] text-slate-300 sm:block">
             <div class="mx-auto flex h-8 max-w-7xl items-center justify-between px-5 sm:px-6 lg:px-8">
-                <p class="truncate font-medium tracking-[0.04em]">
-                    Republic of the Philippines &middot; Department of Education &middot; Division of Zamboanga del Sur
-                </p>
-                <div class="flex shrink-0 items-center gap-4">
-                    <span class="font-semibold tracking-[0.06em] text-slate-200">S.Y. {{ current_school_year|default:"2025-2026" }}</span>
-                    <span class="h-3 w-px bg-white/15" aria-hidden="true"></span>
-                    <span class="inline-flex items-center gap-1.5 font-medium text-emerald-300">
-                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
-                        Portal Operational
-                    </span>
-                </div>
+                <p class="truncate font-medium">Republic of the Philippines &middot; Department of Education &middot; Division of Zamboanga del Sur</p>
+                <span class="shrink-0 font-semibold text-slate-200">S.Y. {{ current_school_year|default:"2025-2026" }}</span>
             </div>
         </div>
 
-        <!-- Primary institutional navigation bar -->
+        <!-- Clean Navigation Bar -->
         <div class="site-header-bar">
-            <div class="mx-auto flex h-[4.25rem] max-w-7xl items-center justify-between gap-4 px-5 sm:h-[4.65rem] sm:px-6 lg:px-8">
-                <a href="{% url 'dashboard:landing' %}" class="flex min-w-0 items-center gap-3.5" aria-label="SMIS home">
-                    <img src="{% static 'images/psyu-logo.png' %}" alt="Paquito S. Yu Memorial National High School seal" class="h-10 w-10 shrink-0 rounded-full bg-white object-cover p-0.5 ring-1 ring-white/30 shadow-sm sm:h-11 sm:w-11">
-                    <span class="min-w-0 border-l border-current/15 pl-3.5">
+            <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 sm:h-[4.4rem] sm:px-6 lg:px-8">
+                <a href="{% url 'dashboard:landing' %}" class="flex min-w-0 items-center gap-3" aria-label="SMIS home">
+                    <img src="{% static 'images/psyu-logo.png' %}" alt="Paquito S. Yu Memorial National High School seal" class="h-10 w-10 shrink-0 rounded-full bg-white object-cover p-0.5 shadow-sm">
+                    <span class="min-w-0 border-l border-current/15 pl-3">
                         <span class="site-brand-name block text-[15px] font-bold tracking-[0.14em]">SMIS</span>
                         <span class="site-brand-sub block truncate text-[10px] font-semibold uppercase tracking-[0.1em]">Paquito S. Yu Memorial NHS</span>
                     </span>
                 </a>
 
                 <nav class="hidden items-center gap-1 lg:flex" aria-label="Public navigation">
-                    <a href="#overview" class="site-nav-link">Overview</a>
                     <a href="#capabilities" class="site-nav-link">Capabilities</a>
-                    <a href="#workflow" class="site-nav-link">Governance</a>
-                    <a href="#about" class="site-nav-link">Community</a>
+                    <a href="#workflow" class="site-nav-link">Process</a>
+                    <a href="#about" class="site-nav-link">About</a>
                 </nav>
 
                 <div class="flex items-center gap-2.5">
@@ -80,498 +70,231 @@
             </div>
         </div>
 
-        <!-- Mobile navigation drawer -->
-        <div id="mobile-menu" x-show="mobileMenu" x-transition.opacity x-cloak class="site-mobile-panel border-b border-slate-200 bg-white px-5 py-4 shadow-xl lg:hidden">
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" x-show="mobileMenu" x-transition.opacity x-cloak class="border-b border-slate-200 bg-white px-5 py-4 shadow-xl lg:hidden">
             <nav class="mx-auto flex max-w-7xl flex-col gap-1" aria-label="Mobile navigation">
-                <a @click="mobileMenu = false" href="#overview" class="site-mobile-link">Overview</a>
                 <a @click="mobileMenu = false" href="#capabilities" class="site-mobile-link">Capabilities</a>
-                <a @click="mobileMenu = false" href="#workflow" class="site-mobile-link">Governance</a>
-                <a @click="mobileMenu = false" href="#about" class="site-mobile-link">Community</a>
+                <a @click="mobileMenu = false" href="#workflow" class="site-mobile-link">Process</a>
+                <a @click="mobileMenu = false" href="#about" class="site-mobile-link">About</a>
                 <div class="mt-3 border-t border-slate-200 pt-3">
-                    <a href="{% url 'accounts:login' %}" class="landing-btn-navy w-full justify-center">
-                        Portal Sign In
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M5 12h14m-5-5l5 5-5 5"/></svg>
-                    </a>
+                    <a href="{% url 'accounts:login' %}" class="landing-btn-navy w-full justify-center">Portal Sign In</a>
                 </div>
             </nav>
         </div>
     </header>
 
     <main id="main-content">
-        <!-- Hero Section -->
+        <!-- Clean, Commanding Hero -->
         <section id="hero" class="landing-hero relative isolate overflow-hidden text-white">
             {% include "landing/_hero_scene.html" %}
 
             <div id="hero-content" class="relative z-10 w-full">
-                <div class="mx-auto grid w-full max-w-7xl items-center gap-12 px-5 pb-20 pt-28 sm:px-6 sm:pb-24 sm:pt-36 lg:grid-cols-[minmax(0,1.15fr)_24rem] lg:gap-14 lg:px-8 lg:pb-28 lg:pt-40">
-                    <!-- Left: Authoritative Headline & Institutional Messaging -->
+                <div class="mx-auto grid w-full max-w-7xl items-center gap-12 px-5 pb-20 pt-28 sm:px-6 sm:pb-24 sm:pt-36 lg:grid-cols-[minmax(0,1.2fr)_22rem] lg:gap-14 lg:px-8 lg:pb-24 lg:pt-36">
                     <div class="landing-hero-panel max-w-2xl">
                         <div class="landing-hero-eyebrow">
                             <span class="landing-gold-rule" aria-hidden="true"></span>
-                            <span>Official Academic Portal &middot; Est. 2008</span>
+                            <span>Paquito S. Yu Memorial NHS &middot; Est. 2008</span>
                         </div>
 
-                        <h1 class="mt-6 text-[2.35rem] font-bold leading-[1.08] tracking-[-0.035em] text-white sm:text-[3.25rem] lg:text-[3.75rem]">
-                            Institutional excellence in <em class="landing-serif landing-serif-gold">academic record-keeping.</em>
+                        <h1 class="mt-5 text-[2.25rem] font-bold leading-[1.08] tracking-[-0.035em] text-white sm:text-[3.15rem] lg:text-[3.6rem]">
+                            Every learner record, in <em class="landing-serif landing-serif-gold">one orderly system.</em>
                         </h1>
 
-                        <p class="mt-6 max-w-xl text-[0.98rem] leading-7 text-slate-200/90 sm:text-[1.05rem] sm:leading-8">
-                            The centralized School Management Information System of Paquito S. Yu Memorial National High School &mdash; unifying learner profiles, grade validation, Form 137 preparation, and DepEd-aligned reporting in one secure workspace.
+                        <p class="mt-5 max-w-xl text-base leading-7 text-slate-200/90 sm:text-[1.05rem] sm:leading-8">
+                            A centralized, DepEd-aligned workspace for enrollment, quarterly grade validation, Form 137 preparation, and school performance reporting.
                         </p>
 
-                        <div class="mt-9 flex flex-col gap-3.5 sm:flex-row sm:items-center">
+                        <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
                             <a href="{% url 'accounts:login' %}" class="landing-btn-gold">
                                 Sign In to Portal
                                 <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-5-5l5 5-5 5"/></svg>
                             </a>
                             <a href="#capabilities" class="landing-btn-outline-light">
-                                Explore System Modules
+                                Explore Capabilities
                             </a>
-                        </div>
-
-                        <div class="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2.5 border-t border-white/15 pt-6 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-300">
-                            <span class="inline-flex items-center gap-2">
-                                <svg class="h-3.5 w-3.5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3l7 3v5c0 4.4-3 8.3-7 10-4-1.7-7-5.6-7-10V6l7-3z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.5 12l1.8 1.8 3.4-3.4"/></svg>
-                                Authorized Accounts Only
-                            </span>
-                            <span class="inline-flex items-center gap-2">
-                                <span class="h-1 w-1 rounded-full bg-accent/80" aria-hidden="true"></span>
-                                Role-Based Workspaces
-                            </span>
-                            <span class="inline-flex items-center gap-2">
-                                <span class="h-1 w-1 rounded-full bg-accent/80" aria-hidden="true"></span>
-                                DepEd SF10 &amp; SF6 Aligned
-                            </span>
                         </div>
                     </div>
 
-                    <!-- Right: Structured Institutional Dossier Card -->
+                    <!-- Compact Live School Summary Card -->
                     <aside class="landing-hero-dossier">
-                        <div class="flex items-center justify-between gap-3 border-b border-white/12 pb-5">
-                            <div class="flex items-center gap-3">
-                                <img src="{% static 'images/psyu-logo.png' %}" alt="PSYU MNHS Seal" class="h-11 w-11 rounded-full bg-white object-cover p-0.5 shadow-sm">
-                                <img src="{% static 'images/deped-logo.png' %}" alt="Department of Education Seal" class="h-11 w-11 rounded-full bg-white object-cover p-0.5 shadow-sm">
+                        <div class="flex items-center justify-between border-b border-white/12 pb-4">
+                            <div class="flex items-center gap-2.5">
+                                <img src="{% static 'images/psyu-logo.png' %}" alt="PSYU MNHS Seal" class="h-10 w-10 rounded-full bg-white object-cover p-0.5">
+                                <img src="{% static 'images/deped-logo.png' %}" alt="DepEd Seal" class="h-10 w-10 rounded-full bg-white object-cover p-0.5">
                             </div>
-                            <span class="inline-flex items-center gap-1.5 rounded border border-emerald-400/25 bg-emerald-500/15 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-300">
-                                <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
-                                Active Term
-                            </span>
+                            <span class="text-[10px] font-bold uppercase tracking-[0.14em] text-accent">S.Y. {{ current_school_year|default:"2025-2026" }}</span>
                         </div>
 
-                        <div class="mt-5">
-                            <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">Institution Overview</p>
-                            <h2 class="mt-1.5 text-base font-bold text-white">Paquito S. Yu Memorial NHS</h2>
-                            <p class="mt-0.5 text-xs text-slate-300">Dumingag, Zamboanga del Sur &middot; S.Y. {{ current_school_year|default:"2025-2026" }}</p>
-                        </div>
-
-                        <dl class="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-white/12 bg-white/12">
-                            <div class="bg-[#0E1A3B]/90 p-4">
-                                <dt class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Enrolled Learners</dt>
-                                <dd class="landing-serif-num mt-1.5 text-[2rem] leading-none text-white tabular">{{ active_learners|default:"0" }}</dd>
+                        <dl class="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-white/12 bg-white/12">
+                            <div class="bg-[#0E1A3B]/90 p-3.5">
+                                <dt class="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">Learners</dt>
+                                <dd class="landing-serif-num mt-1 text-[1.85rem] leading-none text-white tabular">{{ active_learners|default:"0" }}</dd>
                             </div>
-                            <div class="bg-[#0E1A3B]/90 p-4">
-                                <dt class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Grade Levels</dt>
-                                <dd class="landing-serif-num mt-1.5 text-[2rem] leading-none text-white tabular">{{ grade_levels_count|default:"4" }}</dd>
+                            <div class="bg-[#0E1A3B]/90 p-3.5">
+                                <dt class="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">Grade Levels</dt>
+                                <dd class="landing-serif-num mt-1 text-[1.85rem] leading-none text-white tabular">{{ grade_levels_count|default:"4" }}</dd>
                             </div>
-                            <div class="bg-[#0E1A3B]/90 p-4">
-                                <dt class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Learning Areas</dt>
-                                <dd class="landing-serif-num mt-1.5 text-[2rem] leading-none text-white tabular">{{ subjects_count|default:"8" }}</dd>
+                            <div class="bg-[#0E1A3B]/90 p-3.5">
+                                <dt class="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">Subjects</dt>
+                                <dd class="landing-serif-num mt-1 text-[1.85rem] leading-none text-white tabular">{{ subjects_count|default:"8" }}</dd>
                             </div>
-                            <div class="bg-[#0E1A3B]/90 p-4">
-                                <dt class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Active Sections</dt>
-                                <dd class="landing-serif-num mt-1.5 text-[2rem] leading-none text-white tabular">{{ sections_count|default:"4" }}</dd>
+                            <div class="bg-[#0E1A3B]/90 p-3.5">
+                                <dt class="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">Sections</dt>
+                                <dd class="landing-serif-num mt-1 text-[1.85rem] leading-none text-white tabular">{{ sections_count|default:"4" }}</dd>
                             </div>
                         </dl>
 
-                        <div class="mt-5 space-y-2.5 border-t border-white/12 pt-4 text-xs text-slate-300">
-                            <div class="flex items-center justify-between">
-                                <span class="text-slate-400">Record Integrity</span>
-                                <span class="font-semibold text-white">Registrar-Validated</span>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <span class="text-slate-400">Official Documents</span>
-                                <span class="font-semibold text-white">Report Cards &amp; Form 137</span>
-                            </div>
-                        </div>
+                        <p class="mt-4 flex items-center gap-2 text-xs text-slate-300">
+                            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+                            Authorized school accounts &middot; DepEd SF9, SF10 &amp; SF6
+                        </p>
                     </aside>
                 </div>
             </div>
-
-            <a id="hero-cue" href="#overview" class="absolute bottom-6 left-1/2 z-10 hidden -translate-x-1/2 flex-col items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.28em] text-slate-300/75 transition-colors hover:text-white xl:flex" aria-label="Scroll to overview">
-                <span>Scroll</span>
-                <span class="h-7 w-px bg-gradient-to-b from-accent/80 to-transparent"></span>
-            </a>
         </section>
 
-        <!-- Institutional Pillars / Overview -->
-        <section id="overview" class="scroll-mt-24 border-b border-slate-200 bg-white">
-            <div class="mx-auto max-w-7xl px-5 py-20 sm:px-6 sm:py-24 lg:px-8">
-                <div class="grid gap-8 lg:grid-cols-12 lg:items-end" data-reveal>
-                    <div class="lg:col-span-7">
-                        <p class="landing-kicker">Institutional Mandate</p>
-                        <h2 class="mt-3.5 text-3xl font-bold tracking-[-0.03em] text-primary-dark sm:text-[2.25rem]">
-                            Built for accuracy, accountability, and <em class="landing-serif">academic continuity.</em>
-                        </h2>
-                    </div>
-                    <p class="text-sm leading-7 text-slate-600 lg:col-span-5">
-                        SMIS replaces fragmented spreadsheets and manual compilation with a disciplined, school-wide information architecture tailored to public secondary education.
-                    </p>
-                </div>
-
-                <div class="mt-14 grid gap-10 border-t border-slate-200 pt-12 md:grid-cols-3 md:gap-0 md:divide-x md:divide-slate-200">
-                    <article class="principle-item md:pr-10" data-reveal>
-                        <div class="flex items-center gap-3">
-                            <span class="principle-index">01</span>
-                            <span class="h-px flex-1 bg-slate-200" aria-hidden="true"></span>
-                        </div>
-                        <h3 class="principle-title">Single Source of Truth</h3>
-                        <p class="mt-3 text-sm leading-6 text-slate-600">
-                            Learner profiles, LRN details, enrollment history, and quarterly grades reside in one authoritative registry &mdash; eliminating duplicate files and conflicting versions.
-                        </p>
-                    </article>
-
-                    <article class="principle-item md:px-10" data-reveal style="--reveal-delay: 100ms">
-                        <div class="flex items-center gap-3">
-                            <span class="principle-index">02</span>
-                            <span class="h-px flex-1 bg-slate-200" aria-hidden="true"></span>
-                        </div>
-                        <h3 class="principle-title">Accountable Governance</h3>
-                        <p class="mt-3 text-sm leading-6 text-slate-600">
-                            Every grade entry, submission, revision request, and registrar validation is recorded with full traceability from classroom encoding to permanent archive.
-                        </p>
-                    </article>
-
-                    <article class="principle-item md:pl-10" data-reveal style="--reveal-delay: 200ms">
-                        <div class="flex items-center gap-3">
-                            <span class="principle-index">03</span>
-                            <span class="h-px flex-1 bg-slate-200" aria-hidden="true"></span>
-                        </div>
-                        <h3 class="principle-title">Evidence-Based Oversight</h3>
-                        <p class="mt-3 text-sm leading-6 text-slate-600">
-                            Structured academic summaries, SF6 promotion reports, and early at-risk indicators equip school leadership with reliable data for timely learner support.
-                        </p>
-                    </article>
-                </div>
-            </div>
-        </section>
-
-        <!-- Core System Capabilities -->
-        <section id="capabilities" class="landing-surface-subtle scroll-mt-24 border-b border-slate-200 py-20 sm:py-24">
+        <!-- Clean 6-Card Capabilities Grid -->
+        <section id="capabilities" class="landing-surface-subtle scroll-mt-24 border-b border-slate-200 py-18 sm:py-22">
             <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
-                <div class="flex flex-wrap items-end justify-between gap-6" data-reveal>
-                    <div class="max-w-2xl">
-                        <p class="landing-kicker">Core System Modules</p>
-                        <h2 class="mt-3.5 text-3xl font-bold tracking-[-0.03em] text-primary-dark sm:text-[2.25rem]">
-                            Essential school operations, <em class="landing-serif">systematically unified.</em>
-                        </h2>
-                    </div>
-                    <p class="max-w-md text-sm leading-6 text-slate-600">
-                        Each module is structured around DepEd standards and scoped to the responsibilities of every authorized account.
-                    </p>
+                <div class="max-w-2xl" data-reveal>
+                    <p class="landing-kicker">Core Capabilities</p>
+                    <h2 class="mt-3 text-3xl font-bold tracking-[-0.03em] text-primary-dark sm:text-[2.15rem]">
+                        Essential school operations, <em class="landing-serif">simplified.</em>
+                    </h2>
                 </div>
 
-                <div class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                    <!-- Featured Module 01: Report Cards & Form 137 -->
-                    <article class="cap-card cap-card-featured group sm:col-span-2" data-reveal>
-                        <div class="flex h-full flex-col justify-between gap-8 lg:flex-row lg:items-center">
-                            <div class="min-w-0 max-w-md">
-                                <div class="flex items-center gap-3">
-                                    <span class="cap-icon-box">
-                                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M7 3h7l5 5v13H7a2 2 0 01-2-2V5a2 2 0 012-2z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M14 3v5h5M9 13h6M9 17h4"/></svg>
-                                    </span>
-                                    <span class="landing-card-index">Module 01</span>
-                                </div>
-                                <h3 class="mt-5 text-xl font-bold tracking-[-0.02em] text-primary-dark">Official Report Cards &amp; Form 137 (SF10)</h3>
-                                <p class="mt-2.5 text-sm leading-6 text-slate-600">
-                                    Generate print-ready learner report cards and permanent Form 137 records directly from registrar-validated grades &mdash; formatted to official DepEd layout standards for physical printing or archival PDF.
-                                </p>
-                                <a href="{% url 'accounts:login' %}" class="cap-link">
-                                    Access Records Module
-                                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-5-5l5 5-5 5"/></svg>
-                                </a>
-                            </div>
-
-                            <!-- Crisp, official miniature academic record sheet -->
-                            <div class="cap-visual" aria-hidden="true">
-                                <div class="cap-visual-bar">
-                                    <img src="{% static 'images/psyu-logo.png' %}" alt="" class="h-5 w-5 rounded-full bg-white object-cover">
-                                    <span class="text-[9px] font-bold uppercase tracking-[0.14em] text-white">SF10 &middot; Academic Record</span>
-                                    <span class="ml-auto rounded bg-emerald-500/20 px-1.5 py-0.5 text-[8.5px] font-bold uppercase tracking-[0.08em] text-emerald-300">Validated</span>
-                                </div>
-                                <div class="p-3.5">
-                                    <div class="cap-visual-row"><span>Filipino</span><b>88</b></div>
-                                    <div class="cap-visual-row"><span>English</span><b>89</b></div>
-                                    <div class="cap-visual-row"><span>Mathematics</span><b>91</b></div>
-                                    <div class="cap-visual-row"><span>Science</span><b>90</b></div>
-                                    <div class="cap-visual-total">
-                                        <span>General Average</span>
-                                        <b>89.5</b>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    <article class="cap-card group" data-reveal>
+                        <span class="cap-icon-box">
+                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4" stroke-width="1.75"/></svg>
+                        </span>
+                        <h3 class="mt-4 text-base font-bold text-primary-dark">Learner Registry</h3>
+                        <p class="mt-2 text-sm leading-6 text-slate-600">Centralized student profiles, LRN records, section placements, and promotion history.</p>
                     </article>
 
-                    <!-- Module 02 -->
-                    <article class="cap-card group" data-reveal style="--reveal-delay: 80ms">
-                        <div class="flex items-center gap-3">
-                            <span class="cap-icon-box">
-                                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4" stroke-width="1.75"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
-                            </span>
-                            <span class="landing-card-index">Module 02</span>
-                        </div>
-                        <h3 class="mt-5 text-lg font-bold tracking-[-0.015em] text-primary-dark">Learner Registry</h3>
-                        <p class="mt-2.5 text-sm leading-6 text-slate-600">
-                            Maintain complete learner profiles, LRN identifiers, grade-level placements, section assignments, and promotion status across school years.
-                        </p>
+                    <article class="cap-card group" data-reveal style="--reveal-delay: 60ms">
+                        <span class="cap-icon-box">
+                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1" stroke-width="1.75"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 14l2 2 4-4"/></svg>
+                        </span>
+                        <h3 class="mt-4 text-base font-bold text-primary-dark">Grade Management</h3>
+                        <p class="mt-2 text-sm leading-6 text-slate-600">DepEd-compliant transmutation, quarterly encoding, and registrar review in one flow.</p>
                     </article>
 
-                    <!-- Module 03 -->
-                    <article class="cap-card group" data-reveal style="--reveal-delay: 140ms">
-                        <div class="flex items-center gap-3">
-                            <span class="cap-icon-box">
-                                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1" stroke-width="1.75"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 14l2 2 4-4"/></svg>
-                            </span>
-                            <span class="landing-card-index">Module 03</span>
-                        </div>
-                        <h3 class="mt-5 text-lg font-bold tracking-[-0.015em] text-primary-dark">Grade Management</h3>
-                        <p class="mt-2.5 text-sm leading-6 text-slate-600">
-                            DepEd-compliant transmutation, quarterly encoding, formal submission queues, registrar review, and record locking in one structured workflow.
-                        </p>
+                    <article class="cap-card group" data-reveal style="--reveal-delay: 120ms">
+                        <span class="cap-icon-box">
+                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M7 3h7l5 5v13H7a2 2 0 01-2-2V5a2 2 0 012-2z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M14 3v5h5M9 13h6M9 17h4"/></svg>
+                        </span>
+                        <h3 class="mt-4 text-base font-bold text-primary-dark">SF9 &amp; Form 137 (SF10)</h3>
+                        <p class="mt-2 text-sm leading-6 text-slate-600">Generate print-ready report cards and permanent Form 137 records directly from validated grades.</p>
                     </article>
 
-                    <!-- Module 04 -->
-                    <article class="cap-card group" data-reveal style="--reveal-delay: 200ms">
-                        <div class="flex items-center gap-3">
-                            <span class="cap-icon-box">
-                                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 3v18h18"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M7 15l4-4 3 3 5-6"/></svg>
-                            </span>
-                            <span class="landing-card-index">Module 04</span>
-                        </div>
-                        <h3 class="mt-5 text-lg font-bold tracking-[-0.015em] text-primary-dark">Reports &amp; SF6 Analytics</h3>
-                        <p class="mt-2.5 text-sm leading-6 text-slate-600">
-                            Monitor quarterly grade trends, section and subject performance, SF6 promotion summaries, and learners requiring academic intervention.
-                        </p>
+                    <article class="cap-card group" data-reveal style="--reveal-delay: 180ms">
+                        <span class="cap-icon-box">
+                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 3v18h18"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M7 15l4-4 3 3 5-6"/></svg>
+                        </span>
+                        <h3 class="mt-4 text-base font-bold text-primary-dark">Analytics &amp; SF6 Reports</h3>
+                        <p class="mt-2 text-sm leading-6 text-slate-600">Track grade trends, section performance, SF6 summaries, and learners needing support.</p>
                     </article>
 
-                    <!-- Module 05 -->
-                    <article class="cap-card group" data-reveal style="--reveal-delay: 260ms">
-                        <div class="flex items-center gap-3">
-                            <span class="cap-icon-box">
-                                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 3L2 8l10 5 10-5-10-5z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M2 13l10 5 10-5M2 18l10 5 10-5"/></svg>
-                            </span>
-                            <span class="landing-card-index">Module 05</span>
-                        </div>
-                        <h3 class="mt-5 text-lg font-bold tracking-[-0.015em] text-primary-dark">Academic Configuration</h3>
-                        <p class="mt-2.5 text-sm leading-6 text-slate-600">
-                            Organize school years, grading periods, sections, curriculum subjects, and faculty teaching assignments with clear administrative control.
-                        </p>
+                    <article class="cap-card group" data-reveal style="--reveal-delay: 240ms">
+                        <span class="cap-icon-box">
+                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 3L2 8l10 5 10-5-10-5z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M2 13l10 5 10-5"/></svg>
+                        </span>
+                        <h3 class="mt-4 text-base font-bold text-primary-dark">Academic Setup &amp; Scheduling</h3>
+                        <p class="mt-2 text-sm leading-6 text-slate-600">Configure school years, terms, sections, subjects, and conflict-checked class schedules.</p>
                     </article>
 
-                    <!-- Module 06 (Full-width institutional security & audit bar) -->
-                    <article class="cap-card group sm:col-span-2 lg:col-span-3" data-reveal style="--reveal-delay: 320ms">
-                        <div class="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-                            <div class="max-w-2xl">
-                                <div class="flex items-center gap-3">
-                                    <span class="cap-icon-box">
-                                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 3l7 3v5c0 4.4-3 8.3-7 10-4-1.7-7-5.6-7-10V6l7-3z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9.5 12l1.8 1.8 3.4-3.4"/></svg>
-                                    </span>
-                                    <span class="landing-card-index">Module 06 &middot; Institutional Security</span>
-                                </div>
-                                <h3 class="mt-4 text-lg font-bold tracking-[-0.015em] text-primary-dark">Access Control &amp; Audit Trail</h3>
-                                <p class="mt-2 text-sm leading-6 text-slate-600">
-                                    Strict role-based permissions for administrators, registrars, teachers, and learners, backed by chronological activity logs to keep every record change accountable.
-                                </p>
-                            </div>
-
-                            <div class="grid shrink-0 grid-cols-1 gap-3 sm:grid-cols-3 lg:w-[27rem]">
-                                <div class="rounded-lg border border-slate-200 bg-slate-50/80 px-3.5 py-3">
-                                    <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-primary">Access</p>
-                                    <p class="mt-1 text-xs font-semibold text-primary-dark">Role-Based Scopes</p>
-                                </div>
-                                <div class="rounded-lg border border-slate-200 bg-slate-50/80 px-3.5 py-3">
-                                    <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-primary">Traceability</p>
-                                    <p class="mt-1 text-xs font-semibold text-primary-dark">Full Audit Logs</p>
-                                </div>
-                                <div class="rounded-lg border border-slate-200 bg-slate-50/80 px-3.5 py-3">
-                                    <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-primary">Integrity</p>
-                                    <p class="mt-1 text-xs font-semibold text-primary-dark">Locked Official Grades</p>
-                                </div>
-                            </div>
-                        </div>
+                    <article class="cap-card group" data-reveal style="--reveal-delay: 300ms">
+                        <span class="cap-icon-box">
+                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 3l7 3v5c0 4.4-3 8.3-7 10-4-1.7-7-5.6-7-10V6l7-3z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9.5 12l1.8 1.8 3.4-3.4"/></svg>
+                        </span>
+                        <h3 class="mt-4 text-base font-bold text-primary-dark">Role-Based Security</h3>
+                        <p class="mt-2 text-sm leading-6 text-slate-600">Scoped permissions for admins, registrars, teachers, and students with full audit logs.</p>
                     </article>
                 </div>
             </div>
         </section>
 
-        <!-- Academic Governance Lifecycle (Dark Navy Band) -->
-        <section id="workflow" class="landing-dark relative scroll-mt-24 overflow-hidden py-20 text-white sm:py-24">
-            <div class="landing-hero-grid pointer-events-none absolute inset-0 opacity-40" aria-hidden="true"></div>
-            <div class="relative mx-auto grid max-w-7xl gap-12 px-5 sm:px-6 lg:grid-cols-[.88fr_1.12fr] lg:gap-20 lg:px-8">
-                <div class="lg:sticky lg:top-32 lg:self-start" data-reveal>
-                    <p class="landing-kicker landing-kicker-dark">Academic Governance</p>
-                    <h2 class="mt-3.5 text-3xl font-bold tracking-[-0.03em] sm:text-[2.3rem]">
-                        From classroom encoding to <em class="landing-serif landing-serif-gold">certified permanent records.</em>
+        <!-- Simple 4-Step Process Band -->
+        <section id="workflow" class="landing-dark relative scroll-mt-24 overflow-hidden py-18 text-white sm:py-22">
+            <div class="landing-hero-grid pointer-events-none absolute inset-0 opacity-35" aria-hidden="true"></div>
+            <div class="relative mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
+                <div class="max-w-2xl" data-reveal>
+                    <p class="landing-kicker landing-kicker-dark">How It Works</p>
+                    <h2 class="mt-3 text-3xl font-bold tracking-[-0.03em] sm:text-[2.15rem]">
+                        Four clear steps to <em class="landing-serif landing-serif-gold">certified records.</em>
                     </h2>
-                    <p class="mt-5 max-w-md text-sm leading-7 text-slate-300 sm:text-base">
-                        A disciplined four-stage lifecycle ensures that every official report card, Form 137, and institutional summary is backed by verified academic data.
-                    </p>
-                    <a href="{% url 'accounts:login' %}" class="landing-btn-gold mt-8">
-                        Proceed to Sign In
-                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-5-5l5 5-5 5"/></svg>
-                    </a>
                 </div>
 
-                <ol id="workflow-steps" class="relative pl-8 sm:pl-10">
-                    <span class="workflow-rail" aria-hidden="true"><span class="workflow-rail-fill"></span></span>
-
-                    <li class="workflow-step relative pb-5" data-reveal style="--reveal-delay: 60ms">
-                        <div class="landing-dark-step rounded-xl p-6">
-                            <div class="flex items-center gap-3.5">
-                                <span class="landing-dark-index">01</span>
-                                <div>
-                                    <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">Stage One &middot; Faculty</p>
-                                    <h3 class="mt-0.5 text-lg font-bold">Encode Academic Data</h3>
-                                </div>
-                            </div>
-                            <p class="mt-3.5 text-sm leading-6 text-slate-300">
-                                Subject teachers and advisers record learner scores and quarterly grades within their assigned sections and grading periods.
-                            </p>
-                        </div>
+                <ol class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                    <li class="landing-dark-step rounded-xl p-6" data-reveal>
+                        <span class="text-xs font-bold tracking-[0.18em] text-accent">01</span>
+                        <h3 class="mt-3 text-base font-bold text-white">Encode</h3>
+                        <p class="mt-2 text-sm leading-6 text-slate-300">Teachers record scores and quarterly grades for assigned classes.</p>
                     </li>
-
-                    <li class="workflow-step relative pb-5" data-reveal style="--reveal-delay: 140ms">
-                        <div class="landing-dark-step rounded-xl p-6">
-                            <div class="flex items-center gap-3.5">
-                                <span class="landing-dark-index">02</span>
-                                <div>
-                                    <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">Stage Two &middot; Registrar</p>
-                                    <h3 class="mt-0.5 text-lg font-bold">Review &amp; Verify Submissions</h3>
-                                </div>
-                            </div>
-                            <p class="mt-3.5 text-sm leading-6 text-slate-300">
-                                Submitted grade sheets are checked for completeness and accuracy; discrepancies can be formally returned with remarks for correction.
-                            </p>
-                        </div>
+                    <li class="landing-dark-step rounded-xl p-6" data-reveal style="--reveal-delay: 80ms">
+                        <span class="text-xs font-bold tracking-[0.18em] text-accent">02</span>
+                        <h3 class="mt-3 text-base font-bold text-white">Review</h3>
+                        <p class="mt-2 text-sm leading-6 text-slate-300">Registrars verify submitted grade sheets and return discrepancies.</p>
                     </li>
-
-                    <li class="workflow-step relative pb-5" data-reveal style="--reveal-delay: 220ms">
-                        <div class="landing-dark-step rounded-xl p-6">
-                            <div class="flex items-center gap-3.5">
-                                <span class="landing-dark-index">03</span>
-                                <div>
-                                    <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">Stage Three &middot; Governance</p>
-                                    <h3 class="mt-0.5 text-lg font-bold">Validate &amp; Lock Records</h3>
-                                </div>
-                            </div>
-                            <p class="mt-3.5 text-sm leading-6 text-slate-300">
-                                Approved grades are officially validated and locked to safeguard record integrity prior to school-wide reporting and archiving.
-                            </p>
-                        </div>
+                    <li class="landing-dark-step rounded-xl p-6" data-reveal style="--reveal-delay: 160ms">
+                        <span class="text-xs font-bold tracking-[0.18em] text-accent">03</span>
+                        <h3 class="mt-3 text-base font-bold text-white">Validate</h3>
+                        <p class="mt-2 text-sm leading-6 text-slate-300">Approved grades are locked to safeguard official academic integrity.</p>
                     </li>
-
-                    <li class="workflow-step relative" data-reveal style="--reveal-delay: 300ms">
-                        <div class="landing-dark-step rounded-xl p-6">
-                            <div class="flex items-center gap-3.5">
-                                <span class="landing-dark-index">04</span>
-                                <div>
-                                    <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">Stage Four &middot; Certification</p>
-                                    <h3 class="mt-0.5 text-lg font-bold">Certify &amp; Generate Reports</h3>
-                                </div>
-                            </div>
-                            <p class="mt-3.5 text-sm leading-6 text-slate-300">
-                                Validated records immediately power official Report Cards, Form 137 (SF10) permanent records, SF6 summaries, and institutional analytics.
-                            </p>
-                        </div>
+                    <li class="landing-dark-step rounded-xl p-6" data-reveal style="--reveal-delay: 240ms">
+                        <span class="text-xs font-bold tracking-[0.18em] text-accent">04</span>
+                        <h3 class="mt-3 text-base font-bold text-white">Report</h3>
+                        <p class="mt-2 text-sm leading-6 text-slate-300">Generate SF9 report cards, Form 137 (SF10), and SF6 summaries.</p>
                     </li>
                 </ol>
             </div>
         </section>
 
-        <!-- School Community & Role Workspaces -->
-        <section id="about" class="scroll-mt-24 bg-white py-20 sm:py-24">
-            <div class="mx-auto grid max-w-7xl items-center gap-12 px-5 sm:px-6 lg:grid-cols-[1.02fr_.98fr] lg:gap-16 lg:px-8">
-                <!-- Framed Campus Photograph with Integrated Institutional Caption -->
-                <figure class="about-photo-frame overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" data-reveal>
+        <!-- Clean About & Portal Access Band -->
+        <section id="about" class="scroll-mt-24 bg-white py-18 sm:py-22">
+            <div class="mx-auto grid max-w-7xl items-center gap-12 px-5 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:px-8">
+                <figure class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm" data-reveal>
                     <img src="{% static 'images/campus-hero-sm.jpg' %}" alt="Paquito S. Yu Memorial National High School campus" class="about-photo" width="1000" height="750" loading="lazy" decoding="async">
-                    <figcaption class="flex items-center justify-between gap-4 border-t border-slate-200 bg-[#0D1938] px-5 py-4 text-white">
-                        <div class="flex min-w-0 items-center gap-3">
-                            <img src="{% static 'images/psyu-logo.png' %}" alt="" class="h-10 w-10 shrink-0 rounded-full bg-white object-cover p-0.5">
-                            <div class="min-w-0">
-                                <p class="truncate text-sm font-bold text-white">Paquito S. Yu Memorial National High School</p>
-                                <p class="truncate text-[11px] font-medium text-slate-300">Dumingag, Zamboanga del Sur &middot; Established 2008</p>
-                            </div>
+                    <figcaption class="flex items-center justify-between gap-3 bg-[#0D1938] px-5 py-3.5 text-white">
+                        <div class="min-w-0">
+                            <p class="truncate text-sm font-bold">Paquito S. Yu Memorial National High School</p>
+                            <p class="truncate text-xs text-slate-300">Dumingag, Zamboanga del Sur</p>
                         </div>
-                        <img src="{% static 'images/deped-logo.png' %}" alt="Department of Education" class="hidden h-9 w-9 shrink-0 rounded-full bg-white object-cover p-0.5 sm:block">
+                        <img src="{% static 'images/deped-logo.png' %}" alt="Department of Education" class="h-8 w-8 shrink-0 rounded-full bg-white object-cover p-0.5">
                     </figcaption>
                 </figure>
 
-                <!-- Dedicated Role Workspaces -->
-                <div data-reveal style="--reveal-delay: 120ms">
+                <div data-reveal style="--reveal-delay: 100ms">
                     <p class="landing-kicker">School Community</p>
-                    <h2 class="mt-3.5 text-3xl font-bold tracking-[-0.03em] text-primary-dark sm:text-[2.25rem]">
-                        Dedicated workspaces for every <em class="landing-serif">institutional role.</em>
+                    <h2 class="mt-3 text-3xl font-bold tracking-[-0.03em] text-primary-dark sm:text-[2.15rem]">
+                        Built for every <em class="landing-serif">school role.</em>
                     </h2>
                     <p class="mt-4 text-sm leading-7 text-slate-600 sm:text-base">
-                        SMIS provides tailored views and strict permission boundaries so every member of the school community interacts only with the tools and records relevant to their mandate.
+                        SMIS supports Paquito S. Yu Memorial National High School with clear workspaces tailored to administrators, registrars, teachers, and learners.
                     </p>
 
-                    <div class="mt-8 divide-y divide-slate-200 border-y border-slate-200">
-                        <div class="role-row group">
-                            <span class="role-mark">01</span>
-                            <div class="min-w-0">
-                                <h3 class="text-sm font-bold text-primary-dark sm:text-base">School Administrators</h3>
-                                <p class="mt-1 text-sm leading-6 text-slate-600">Configure school years, curriculum structure, user accounts, and monitor institution-wide academic indicators.</p>
-                            </div>
+                    <div class="mt-7 grid grid-cols-2 gap-4">
+                        <div class="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+                            <h3 class="text-sm font-bold text-primary-dark">Administrators</h3>
+                            <p class="mt-1 text-xs leading-5 text-slate-600">Manage academic years, schedules, users, and oversight.</p>
                         </div>
-
-                        <div class="role-row group">
-                            <span class="role-mark">02</span>
-                            <div class="min-w-0">
-                                <h3 class="text-sm font-bold text-primary-dark sm:text-base">Registrars</h3>
-                                <p class="mt-1 text-sm leading-6 text-slate-600">Audit grade submissions, enforce validation standards, and certify official Form 137 and SF6 records.</p>
-                            </div>
+                        <div class="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+                            <h3 class="text-sm font-bold text-primary-dark">Registrars</h3>
+                            <p class="mt-1 text-xs leading-5 text-slate-600">Validate grade submissions and certify SF10 &amp; SF6 forms.</p>
                         </div>
-
-                        <div class="role-row group">
-                            <span class="role-mark">03</span>
-                            <div class="min-w-0">
-                                <h3 class="text-sm font-bold text-primary-dark sm:text-base">Faculty &amp; Class Advisers</h3>
-                                <p class="mt-1 text-sm leading-6 text-slate-600">Encode quarterly grades, review section performance, and submit records smoothly for formal verification.</p>
-                            </div>
+                        <div class="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+                            <h3 class="text-sm font-bold text-primary-dark">Faculty</h3>
+                            <p class="mt-1 text-xs leading-5 text-slate-600">Encode quarterly grades and monitor class performance.</p>
                         </div>
-
-                        <div class="role-row group">
-                            <span class="role-mark">04</span>
-                            <div class="min-w-0">
-                                <h3 class="text-sm font-bold text-primary-dark sm:text-base">Enrolled Learners</h3>
-                                <p class="mt-1 text-sm leading-6 text-slate-600">View authorized academic standing and validated grades through a clean, read-only student portal.</p>
-                            </div>
+                        <div class="rounded-lg border border-slate-200 bg-slate-50/70 p-4">
+                            <h3 class="text-sm font-bold text-primary-dark">Learners</h3>
+                            <p class="mt-1 text-xs leading-5 text-slate-600">View authorized academic standing and validated grades.</p>
                         </div>
                     </div>
-                </div>
-            </div>
-        </section>
 
-        <!-- Formal Portal Access CTA -->
-        <section class="landing-surface-subtle border-t border-slate-200 px-5 py-16 sm:px-6 sm:py-20 lg:px-8">
-            <div class="landing-cta mx-auto max-w-7xl" data-reveal>
-                <div class="landing-hero-grid pointer-events-none absolute inset-0 opacity-35" aria-hidden="true"></div>
-                <div class="relative z-10 flex flex-col items-start justify-between gap-8 px-7 py-12 sm:px-12 sm:py-14 lg:flex-row lg:items-center">
-                    <div class="max-w-2xl">
-                        <div class="flex items-center gap-3">
-                            <span class="landing-gold-rule" aria-hidden="true"></span>
-                            <p class="text-[11px] font-bold uppercase tracking-[0.2em] text-accent">Authorized Portal Access</p>
-                        </div>
-                        <h2 class="mt-4 text-2xl font-bold tracking-[-0.025em] text-white sm:text-[2.1rem]">
-                            Ready to access the <em class="landing-serif landing-serif-gold">school workspace?</em>
-                        </h2>
-                        <p class="mt-3 max-w-xl text-sm leading-6 text-slate-300 sm:text-base">
-                            Sign in with your institution-issued SMIS credentials to proceed to your assigned administrative, faculty, or learner dashboard.
-                        </p>
-                    </div>
-                    <div class="flex shrink-0 flex-col gap-3 sm:flex-row sm:items-center">
-                        <a href="{% url 'accounts:login' %}" class="landing-btn-gold">
+                    <div class="mt-8">
+                        <a href="{% url 'accounts:login' %}" class="landing-btn-navy">
                             Sign In to SMIS
                             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-5-5l5 5-5 5"/></svg>
                         </a>
@@ -581,56 +304,27 @@
         </section>
     </main>
 
-    <!-- Official Institutional Footer -->
+    <!-- Simple Institutional Footer -->
     <footer class="landing-footer text-slate-300">
-        <div class="mx-auto max-w-7xl px-5 py-14 sm:px-6 lg:px-8">
-            <div class="grid gap-10 md:grid-cols-12">
-                <div class="md:col-span-5">
-                    <div class="flex items-center gap-3.5">
-                        <img src="{% static 'images/psyu-logo.png' %}" alt="Paquito S. Yu Memorial NHS seal" class="h-12 w-12 shrink-0 rounded-full bg-white object-cover p-0.5">
-                        <div>
-                            <p class="text-sm font-bold text-white">Paquito S. Yu Memorial National High School</p>
-                            <p class="mt-0.5 text-xs text-slate-400">Dumingag, Zamboanga del Sur &middot; Philippines</p>
-                        </div>
-                    </div>
-                    <p class="mt-4 max-w-sm text-sm leading-6 text-slate-400">
-                        Official School Management Information System supporting disciplined learner record-keeping, grade validation, and DepEd-aligned reporting.
-                    </p>
-                </div>
-
-                <div class="md:col-span-3">
-                    <h3 class="text-[11px] font-bold uppercase tracking-[0.18em] text-accent">Portal Navigation</h3>
-                    <nav class="mt-4 flex flex-col gap-2.5 text-sm" aria-label="Footer navigation">
-                        <a href="#overview" class="footer-link">Institutional Mandate</a>
-                        <a href="#capabilities" class="footer-link">Core Capabilities</a>
-                        <a href="#workflow" class="footer-link">Academic Governance</a>
-                        <a href="#about" class="footer-link">School Community</a>
-                        <a href="{% url 'accounts:login' %}" class="footer-link text-white">Portal Sign In &rarr;</a>
-                    </nav>
-                </div>
-
-                <div class="md:col-span-4">
-                    <h3 class="text-[11px] font-bold uppercase tracking-[0.18em] text-accent">System Standards</h3>
-                    <ul class="mt-4 space-y-2.5 text-sm text-slate-400">
-                        <li class="flex items-center gap-2.5">
-                            <span class="h-1.5 w-1.5 rounded-full bg-accent/80" aria-hidden="true"></span>
-                            DepEd K&ndash;12 Grading &amp; Transmutation
-                        </li>
-                        <li class="flex items-center gap-2.5">
-                            <span class="h-1.5 w-1.5 rounded-full bg-accent/80" aria-hidden="true"></span>
-                            Official Form 137 (SF10) &amp; SF6 Reporting
-                        </li>
-                        <li class="flex items-center gap-2.5">
-                            <span class="h-1.5 w-1.5 rounded-full bg-accent/80" aria-hidden="true"></span>
-                            Role-Based Access Control &amp; Audit Logging
-                        </li>
-                    </ul>
+        <div class="mx-auto flex max-w-7xl flex-col gap-6 px-5 py-10 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
+            <div class="flex items-center gap-3">
+                <img src="{% static 'images/psyu-logo.png' %}" alt="Paquito S. Yu Memorial NHS seal" class="h-10 w-10 shrink-0 rounded-full bg-white object-cover p-0.5">
+                <div>
+                    <p class="text-sm font-bold text-white">Paquito S. Yu Memorial National High School</p>
+                    <p class="text-xs text-slate-400">School Management Information System &middot; Dumingag, Zamboanga del Sur</p>
                 </div>
             </div>
-
-            <div class="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between">
+            <nav class="flex flex-wrap items-center gap-6 text-sm" aria-label="Footer navigation">
+                <a href="#capabilities" class="footer-link">Capabilities</a>
+                <a href="#workflow" class="footer-link">Process</a>
+                <a href="#about" class="footer-link">About</a>
+                <a href="{% url 'accounts:login' %}" class="footer-link text-white">Portal Sign In &rarr;</a>
+            </nav>
+        </div>
+        <div class="border-t border-white/10">
+            <div class="mx-auto flex max-w-7xl flex-col gap-2 px-5 py-4 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
                 <p>&copy; {% now "Y" %} Paquito S. Yu Memorial National High School. All rights reserved.</p>
-                <p>School Management Information System (SMIS) &middot; S.Y. {{ current_school_year|default:"2025-2026" }}</p>
+                <p>S.Y. {{ current_school_year|default:"2025-2026" }}</p>
             </div>
         </div>
     </footer>
