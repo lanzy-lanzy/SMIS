@@ -8,7 +8,9 @@
     <meta name="theme-color" content="#0B1531">
     <meta name="description" content="Official sign in to the School Management Information System of Paquito S. Yu Memorial National High School.">
     <title>Portal Sign In | SMIS</title>
-    <link rel="preload" as="image" href="{% static 'images/psyu-logo.png' %}">
+    <link rel="preload" as="image" href="{% static 'images/campus-hero.jpg' %}"
+          imagesrcset="{% static 'images/campus-hero-sm.jpg' %} 1000w, {% static 'images/campus-hero.jpg' %} 2000w"
+          imagesizes="100vw">
     <link rel="stylesheet" href="{% versioned_static 'css/output.css' %}">
     <script defer src="{% versioned_static 'js/login.js' %}"></script>
     <style>
@@ -34,42 +36,18 @@
             box-shadow: 0 0 0 3px rgba(27, 42, 91, 0.14);
             outline: none;
         }
-        .login-crest-mask {
-            -webkit-mask-image: radial-gradient(circle, #000 54%, rgba(0, 0, 0, 0) 71%);
-            mask-image: radial-gradient(circle, #000 54%, rgba(0, 0, 0, 0) 71%);
-        }
     </style>
 </head>
 <body class="min-h-full bg-[#0B1531] antialiased">
     <main class="relative isolate flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 py-10 sm:px-6">
-        <!-- Deep institutional navy canvas with logo assets background -->
-        <div class="pointer-events-none absolute inset-0 -z-30" aria-hidden="true"
-             style="background:
-                radial-gradient(48rem 32rem at 50% 48%, rgba(31, 59, 138, 0.42), transparent 70%),
-                radial-gradient(28rem 20rem at 50% 18%, rgba(234, 184, 49, 0.10), transparent 68%),
-                linear-gradient(180deg, #09132e 0%, #0d1a3d 52%, #070e23 100%);"></div>
-        <div class="landing-hero-grid pointer-events-none absolute inset-0 -z-20 opacity-45" aria-hidden="true"></div>
-
-        <!-- Subtle concentric watermark emblem behind centered card -->
-        <div class="pointer-events-none absolute left-1/2 top-1/2 -z-10 -translate-x-1/2 -translate-y-1/2" aria-hidden="true" style="opacity: 0.20;">
-            <div class="rounded-full border border-[#eab831]/30" style="width: 42rem; height: 42rem;"></div>
-        </div>
-
-        <!-- Flanking institutional crest watermarks using school & DepEd logo assets -->
-        <div class="pointer-events-none absolute top-1/2 -z-10 hidden -translate-y-1/2 lg:block" aria-hidden="true" style="left: 6%; opacity: 0.14;">
-            <div class="flex items-center justify-center rounded-full border border-[#eab831]/35 p-5" style="width: 19rem; height: 19rem;">
-                <div class="h-full w-full overflow-hidden rounded-full">
-                    <img src="{% static 'images/psyu-logo.png' %}" alt="" class="login-crest-mask h-full w-full object-cover" style="transform: scale(1.12);">
-                </div>
-            </div>
-        </div>
-        <div class="pointer-events-none absolute top-1/2 -z-10 hidden -translate-y-1/2 lg:block" aria-hidden="true" style="right: 6%; opacity: 0.14;">
-            <div class="flex items-center justify-center rounded-full border border-[#eab831]/35 p-5" style="width: 19rem; height: 19rem;">
-                <div class="h-full w-full overflow-hidden rounded-full">
-                    <img src="{% static 'images/deped-logo.png' %}" alt="" class="h-full w-full object-contain">
-                </div>
-            </div>
-        </div>
+        <!-- Full-page school campus background -->
+        <picture class="pointer-events-none absolute inset-0 -z-20" aria-hidden="true">
+            <source media="(max-width: 767px)" srcset="{% static 'images/campus-hero-sm.jpg' %}">
+            <img src="{% static 'images/campus-hero.jpg' %}" alt="" class="h-full w-full object-cover object-[60%_35%]">
+        </picture>
+        <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true"
+             style="background: linear-gradient(180deg, rgba(8, 17, 40, 0.72) 0%, rgba(13, 25, 56, 0.62) 50%, rgba(8, 17, 40, 0.84) 100%);"></div>
+        <div class="landing-hero-grid pointer-events-none absolute inset-0 -z-10 opacity-35" aria-hidden="true"></div>
 
         <!-- Centered login card -->
         <div class="login-form-shell w-full max-w-[26rem]">
