@@ -14,46 +14,68 @@
     <link rel="stylesheet" href="{% versioned_static 'css/output.css' %}">
     <script defer src="{% versioned_static 'js/login.js' %}"></script>
     <style>
-        .login-page { min-height: 100svh; }
+        .login-page { min-height: 100svh; padding: 2rem 1rem; }
+        .login-photo img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: 46% top;
+        }
         .login-campus {
-            background: linear-gradient(180deg, rgba(3, 18, 45, .89), rgba(6, 62, 139, .64) 45%, rgba(2, 22, 65, .93));
+            background: linear-gradient(180deg, rgba(4, 24, 57, .18), rgba(4, 24, 57, .64) 54%, #061a39);
         }
         .login-ribbon {
             position: absolute;
+            right: -12rem;
+            bottom: -23rem;
+            width: 55rem;
+            height: 26rem;
+            transform: rotate(-13deg);
+            border-radius: 50%;
+            border-top: .5rem solid #eab831;
+            background: #0a316b;
+            box-shadow: 0 -.8rem 0 rgba(104, 157, 218, .25);
             pointer-events: none;
             z-index: -1;
-            border-radius: 50%;
         }
-        .login-ribbon-top {
-            top: clamp(-29rem, -28vw, -12rem);
-            left: -19%;
-            width: min(77rem, 95vw);
-            height: clamp(17rem, 34vw, 33rem);
-            transform: rotate(-17deg);
-            border-bottom: clamp(.6rem, 2vw, 1.65rem) solid #eab831;
-            box-shadow: 0 1.6rem 0 rgba(13, 55, 148, .74), 0 3rem 0 rgba(81, 145, 213, .28);
-        }
-        .login-ribbon-bottom {
-            bottom: clamp(-22rem, -19vw, -8rem);
-            width: max(75vw, 28rem);
-            height: clamp(13rem, 30vw, 29rem);
-            background: #05265f;
-            border-top: clamp(.5rem, 1.7vw, 1.4rem) solid #f2ba34;
-            box-shadow: 0 -1.2rem 0 rgba(84, 150, 222, .22), inset 0 1.2rem 0 rgba(10, 56, 156, .8);
-        }
-        .login-ribbon-left { left: -33%; transform: rotate(13deg); }
-        .login-ribbon-right { right: -36%; transform: rotate(-11deg); }
-        .login-form-shell { width: min(100%, 33.5rem); }
+        .login-form-shell { width: min(100%, 31rem); }
         .login-card {
-            padding: clamp(1.2rem, 4vw, 2.8rem);
+            padding: clamp(1.2rem, 4vw, 2.5rem);
             padding-block: clamp(1.3rem, 3.5vw, 1.8rem);
-            border: 2px solid #eab831;
-            border-radius: clamp(1.4rem, 4vw, 2.7rem);
-            background: linear-gradient(160deg, #eef2f8, #fff 27%);
-            box-shadow: 0 24px 70px rgba(3, 17, 45, .42);
+            border: 1px solid rgba(234, 184, 49, .85);
+            border-radius: clamp(1.4rem, 4vw, 2.15rem);
+            background: linear-gradient(155deg, #f0f5fb, #fff 38%);
+            box-shadow: 0 24px 70px rgba(3, 17, 45, .45);
             color: #0b2350;
         }
-        .login-seal { width: clamp(3.5rem, 8vw, 4.8rem); height: auto; aspect-ratio: 1; object-fit: contain; border-radius: 50%; }
+        .login-seals { gap: 1.25rem; }
+        .login-seal {
+            width: clamp(3.5rem, 8vw, 4.6rem);
+            height: auto;
+            aspect-ratio: 1;
+            object-fit: contain;
+            mix-blend-mode: multiply;
+        }
+        .login-campus-seal { display: none; }
+        @media (min-width: 1024px) {
+            .login-campus {
+                background: linear-gradient(180deg, rgba(6, 26, 58, .24), rgba(6, 26, 58, .38) 48%, rgba(6, 26, 58, .93));
+            }
+            .login-campus-seal {
+                display: block;
+                position: absolute;
+                top: 9%;
+                left: clamp(2.75rem, 8vw, 9rem);
+                width: clamp(5rem, 10vw, 9rem);
+                height: auto;
+                opacity: .7;
+                border-radius: 50%;
+                mix-blend-mode: multiply;
+                pointer-events: none;
+                z-index: -1;
+            }
+        }
         .login-system { font-size: clamp(.63rem, 1.3vw, .9rem); letter-spacing: .13em; }
         .login-school { font-size: clamp(.98rem, 2vw, 1.25rem); }
         .login-divider { position: relative; margin-block: 1.45rem; border-top: 1px solid #dbe2ea; }
@@ -114,7 +136,7 @@
         .login-status-dot { width: .65rem; height: .65rem; border-radius: 50%; background: #15803d; }
         .login-notice { color: #f1f5fd; font-size: .88rem; line-height: 1.55; }
         @media (max-width: 480px) {
-            .login-ribbon-bottom { bottom: -10rem; }
+            .login-ribbon { bottom: -24.5rem; }
             .login-divider { margin-block: 1.05rem; }
             .login-card form { margin-top: 1.15rem; }
             .login-card-footer { margin-top: 1.2rem; }
@@ -122,21 +144,20 @@
     </style>
 </head>
 <body class="min-h-full bg-[#0B1531] antialiased">
-    <main class="login-page relative isolate flex flex-col items-center justify-center overflow-hidden px-4 py-6 sm:px-6">
+    <main class="login-page relative isolate flex flex-col items-center justify-center overflow-hidden">
         <!-- Full-page school campus background -->
-        <picture class="pointer-events-none absolute inset-0 -z-20" aria-hidden="true">
+        <picture class="login-photo pointer-events-none absolute inset-0 -z-20" aria-hidden="true">
             <source media="(max-width: 767px)" srcset="{% static 'images/campus-hero-sm.jpg' %}">
-            <img src="{% static 'images/campus-hero.jpg' %}" alt="" class="h-full w-full object-cover object-[60%_35%]">
+            <img src="{% static 'images/campus-hero.jpg' %}" alt="">
         </picture>
         <div class="login-campus pointer-events-none absolute inset-0 -z-10" aria-hidden="true"></div>
-        <div class="login-ribbon login-ribbon-top" aria-hidden="true"></div>
-        <div class="login-ribbon login-ribbon-bottom login-ribbon-left" aria-hidden="true"></div>
-        <div class="login-ribbon login-ribbon-bottom login-ribbon-right" aria-hidden="true"></div>
+        <img class="login-campus-seal" src="{% static 'images/psyu-logo.png' %}" alt="" aria-hidden="true">
+        <div class="login-ribbon" aria-hidden="true"></div>
 
         <div class="login-form-shell">
             <div class="login-card">
                 <div class="flex flex-col items-center text-center">
-                    <div class="flex items-center gap-5">
+                    <div class="login-seals flex items-center">
                         <img src="{% static 'images/psyu-logo.png' %}" alt="Paquito S. Yu Memorial NHS seal" class="login-seal">
                         <img src="{% static 'images/deped-logo.png' %}" alt="Department of Education seal" class="login-seal">
                     </div>
