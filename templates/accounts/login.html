@@ -30,7 +30,7 @@
             z-index: -1;
             overflow: hidden;
             pointer-events: none;
-            background: #06142e;
+            background: linear-gradient(135deg, #061533 0%, #0d2f6d 36%, #164fa8 70%, #0a2456 100%);
         }
         .login-photo { position: absolute; inset: 0; }
         .login-photo img {
@@ -39,10 +39,11 @@
             height: 100%;
             object-fit: cover;
             object-position: 48% 62%;
-            filter: saturate(1.08) contrast(1.03) brightness(.96) blur(2px);
+            opacity: .24;
+            filter: saturate(.72) contrast(1.06) brightness(1.05) blur(1.5px);
             transform: scale(1.02);
         }
-        /* Soft light pooling in the corners: cool blue left, warm gold right. */
+        /* Soft light pooling in the corners: luminous blue left, subtle warm gold right. */
         .login-backdrop::before,
         .login-backdrop::after {
             content: "";
@@ -53,25 +54,25 @@
         .login-backdrop::before {
             left: -14rem;
             top: -12rem;
-            width: 40rem;
-            height: 40rem;
-            background: radial-gradient(circle, rgba(59, 125, 240, .30) 0%, rgba(36, 88, 178, .12) 46%, transparent 68%);
-            filter: blur(18px);
+            width: 44rem;
+            height: 44rem;
+            background: radial-gradient(circle, rgba(86, 156, 255, .38) 0%, rgba(36, 98, 206, .18) 46%, transparent 70%);
+            filter: blur(22px);
         }
         .login-backdrop::after {
-            right: -16rem;
+            right: -14rem;
             bottom: -14rem;
             width: 44rem;
             height: 44rem;
-            background: radial-gradient(circle, rgba(255, 193, 61, .16) 0%, rgba(180, 120, 20, .06) 46%, transparent 70%);
-            filter: blur(22px);
+            background: radial-gradient(circle, rgba(56, 130, 246, .26) 0%, rgba(255, 198, 72, .12) 48%, transparent 72%);
+            filter: blur(24px);
         }
         .login-scrim {
             position: absolute;
             inset: 0;
             background:
-                radial-gradient(ellipse 62% 54% at 50% 46%, rgba(26, 84, 178, .30) 0%, rgba(12, 48, 110, .16) 52%, transparent 76%),
-                linear-gradient(180deg, rgba(5, 24, 58, .36) 0%, rgba(7, 33, 78, .08) 40%, rgba(3, 16, 40, .48) 100%);
+                radial-gradient(ellipse 68% 58% at 50% 44%, rgba(37, 108, 224, .34) 0%, rgba(14, 52, 122, .22) 52%, transparent 78%),
+                linear-gradient(160deg, rgba(6, 22, 56, .50) 0%, rgba(15, 56, 128, .26) 46%, rgba(4, 16, 42, .58) 100%);
         }
         .login-blur {
             position: absolute;
@@ -81,8 +82,8 @@
             height: min(40rem, 72vh);
             transform: translate(-50%, -50%);
             border-radius: 50%;
-            background: radial-gradient(ellipse at center, rgba(38, 102, 214, .34) 0%, rgba(16, 56, 128, .14) 50%, transparent 74%);
-            filter: blur(46px);
+            background: radial-gradient(ellipse at center, rgba(66, 140, 255, .34) 0%, rgba(22, 74, 168, .16) 52%, transparent 76%);
+            filter: blur(48px);
         }
 
         /* Centred content: auto margins keep the card reachable on short screens. */
@@ -486,7 +487,7 @@
             </div>
 
             <p class="login-notice">
-                Restricted to authorized school personnel and registered learners.
+                Restricted to authorized school personnel.
                 <span aria-hidden="true">&middot;</span>
                 &copy; {% now "Y" %} Paquito S. Yu Memorial National High School
             </p>

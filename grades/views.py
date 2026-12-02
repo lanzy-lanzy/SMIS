@@ -5,6 +5,7 @@ from django.core.paginator import Paginator
 from django.views.decorators.cache import never_cache
 from django.db import transaction
 from django.db.models import Q, Avg, Count, Exists, Subquery, OuterRef, Case, When, Value, IntegerField, DecimalField
+from django.db.models.functions import Lower
 from django.utils import timezone
 from django.utils.http import urlencode
 from django.views.decorators.http import require_POST
@@ -327,6 +328,22 @@ def _maxes_from_grades(grades):
     }
 
 
+def _enrolled_students_for_assignment(assignment):
+    """Return enrolled students sorted Male first, then Female, alphabetically by last name."""
+    return Student.objects.filter(
+        grade_level=assignment.section.grade_level,
+        section=assignment.section,
+        status__in=ENROLLED_STATUSES,
+    ).annotate(
+        sex_order=Case(
+            When(sex='M', then=Value(0)),
+            When(sex='F', then=Value(1)),
+            default=Value(2),
+            output_field=IntegerField(),
+        )
+    ).order_by('sex_order', Lower('last_name'), Lower('first_name'))
+
+
 def _enrolled_student_ids(assignment):
     return set(
         Student.objects.filter(
@@ -583,11 +600,7 @@ def grade_encode(request, assignment_pk):
         messages.error(request, 'Grade submissions are not open for this grading period.')
         return redirect('grades:grade_list')
     
-    students = Student.objects.filter(
-        grade_level=assignment.section.grade_level,
-        section=assignment.section,
-        status__in=ENROLLED_STATUSES
-    )
+    students = _enrolled_students_for_assignment(assignment)
 
     # MAPEH is one Subject but two Grade rows per learner/term (component='ma'
     # / 'peh'); the toggle switches the ?component= param and we scope every
@@ -726,11 +739,7 @@ def grade_save(request, assignment_pk):
         messages.error(request, max_error)
         return redirect(encode_url)
 
-    students = Student.objects.filter(
-        grade_level=assignment.section.grade_level,
-        section=assignment.section,
-        status__in=ENROLLED_STATUSES
-    )
+    students = _enrolled_students_for_assignment(assignment)
 
     student_ids_with_data = []
     locked_skipped = 0
@@ -1475,11 +1484,7 @@ def grade_encode_select(request):
         component = _resolve_mapeh_component(selected_assignment, request.GET.get('component'))
         context.update(_sequence_context(selected_assignment, all_periods, grading_period))
 
-        students = Student.objects.filter(
-            grade_level=selected_assignment.section.grade_level,
-            section=selected_assignment.section,
-            status__in=ENROLLED_STATUSES
-        ).order_by('last_name', 'first_name')
+        students = _enrolled_students_for_assignment(selected_assignment)
         
         existing_grades = {
             g.student_id: g for g in Grade.objects.filter(
@@ -1582,11 +1587,7 @@ def grade_encode_all(request):
             assignment_data.append({'assignment': assignment, 'is_mapeh': True, 'can_submit': False})
             continue
 
-        students = Student.objects.filter(
-            grade_level=assignment.section.grade_level,
-            section=assignment.section,
-            status__in=ENROLLED_STATUSES
-        ).order_by('last_name', 'first_name')
+        students = _enrolled_students_for_assignment(assignment)
         
         existing_grades = {
             g.student_id: g for g in Grade.objects.filter(

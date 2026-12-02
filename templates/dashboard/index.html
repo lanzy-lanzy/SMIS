@@ -33,7 +33,7 @@
     <!-- Stats Cards -->
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <!-- Total Students -->
-        <div class="stat-card group">
+        <a href="{% url 'students:student_list' %}" class="stat-card group block cursor-pointer">
             <div class="icon-tile mb-3.5">
                 <svg class="h-6 w-6 text-primary" fill="currentColor" viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
             </div>
@@ -53,57 +53,57 @@
                 <span class="bg-primary transition-[width] duration-500 dark:bg-primary-400" style="width: {{ male_share }}%"></span>
                 <span class="bg-secondary transition-[width] duration-500 dark:bg-secondary-500" style="width: {{ female_share }}%"></span>
             </div>
-        </div>
+        </a>
 
         <!-- Total Teachers -->
-        <div class="stat-card group">
+        <a href="{% if user.is_admin %}{% url 'accounts:user_list' %}?role=teacher{% else %}{% url 'academics:assignment_list' %}{% endif %}" class="stat-card group block cursor-pointer">
             <div class="icon-tile mb-3.5">
                 <svg class="h-6 w-6 text-secondary-700 dark:text-secondary-300" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
             </div>
             <p class="text-3xl font-bold tracking-[-0.03em] text-gray-900 dark:text-white">{{ total_teachers }}</p>
             <p class="mt-1 text-xs font-semibold text-gray-600 dark:text-gray-300">Total Teachers</p>
             <p class="mt-0.5 text-[10px] font-medium text-secondary-700 dark:text-secondary-300">Active teachers assigned this year</p>
-        </div>
+        </a>
 
         <!-- Pending Grades -->
-        <div class="stat-card group">
+        <a href="{% url 'grades:submission_list' %}?status=pending" class="stat-card group block cursor-pointer">
             <div class="icon-tile mb-3.5">
                 <svg class="h-6 w-6 text-accent-600 dark:text-accent-400" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19a2 2 0 002 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM9 10H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2zm-8 4H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2z"/></svg>
             </div>
             <p class="text-3xl font-bold tracking-[-0.03em] text-gray-900 dark:text-white">{{ pending_submissions }}</p>
             <p class="mt-1 text-xs font-semibold text-gray-600 dark:text-gray-300">Under Review</p>
             <p class="mt-0.5 text-[10px] font-medium text-accent-600 dark:text-accent-400">Grades for validation</p>
-        </div>
+        </a>
 
         <!-- Returned Grades -->
-        <div class="stat-card group">
+        <a href="{% url 'grades:submission_list' %}?status=returned" class="stat-card group block cursor-pointer">
             <div class="icon-tile mb-3.5">
                 <svg class="h-6 w-6 text-danger" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm2 0h-2v-2h2v2zm0-4h-2V8h2v4z"/></svg>
             </div>
             <p class="text-3xl font-bold tracking-[-0.03em] text-gray-900 dark:text-white">{{ returned_submissions }}</p>
             <p class="mt-1 text-xs font-semibold text-gray-600 dark:text-gray-300">Returned Grades</p>
             <p class="mt-0.5 text-[10px] font-medium text-danger dark:text-danger-400">For correction</p>
-        </div>
+        </a>
 
         <!-- Validated Grades -->
-        <div class="stat-card group">
+        <a href="{% url 'grades:submission_list' %}?status=approved" class="stat-card group block cursor-pointer">
             <div class="icon-tile mb-3.5">
                 <svg class="h-6 w-6 text-primary" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
             </div>
             <p class="text-3xl font-bold tracking-[-0.03em] text-gray-900 dark:text-white">{{ validated_grades }}</p>
             <p class="mt-1 text-xs font-semibold text-gray-600 dark:text-gray-300">Validated Grades</p>
             <p class="mt-0.5 text-[10px] font-medium text-primary-600 dark:text-primary-300">Locked and approved</p>
-        </div>
+        </a>
 
         <!-- Form 137 Generated -->
-        <div class="stat-card group">
+        <a href="{% url 'form137:form137_list' %}" class="stat-card group block cursor-pointer">
             <div class="icon-tile mb-3.5">
                 <svg class="h-6 w-6 text-purple-700 dark:text-purple-300" fill="currentColor" viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
             </div>
             <p class="text-3xl font-bold tracking-[-0.03em] text-gray-900 dark:text-white">{{ form137_generated }}</p>
             <p class="mt-1 text-xs font-semibold text-gray-600 dark:text-gray-300">Form 137 Generated</p>
             <p class="mt-0.5 text-[10px] font-medium text-purple-700 dark:text-purple-300">This school year</p>
-        </div>
+        </a>
     </div>
 
     <!-- Charts & At-Risk Row -->

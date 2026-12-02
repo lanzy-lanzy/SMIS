@@ -225,7 +225,7 @@
     <!-- Stats Cards -->
     <div class="kpi-grid">
         <!-- Learners by Sex -->
-        <div class="kpi-card" style="--kpi-accent:#2F6FE0; --kpi-accent-2:#1B2A5B; --kpi-glow:rgba(47,111,224,0.20);">
+        <a href="{% url 'students:student_list' %}" class="kpi-card group" style="--kpi-accent:#2F6FE0; --kpi-accent-2:#1B2A5B; --kpi-glow:rgba(47,111,224,0.20);">
             <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5 min-w-0">
                     <div class="kpi-icon shrink-0">
@@ -259,7 +259,7 @@
                 <span class="bg-primary transition-[width] duration-500 dark:bg-primary-400" style="width: {{ male_share }}%"></span>
                 <span class="bg-secondary transition-[width] duration-500 dark:bg-secondary-500" style="width: {{ female_share }}%"></span>
             </div>
-        </div>
+        </a>
 
         <!-- My Classes -->
         <a href="{% url 'grades:grade_list' %}" class="kpi-card group" style="--kpi-accent:#4B85E8; --kpi-accent-2:#1F55B8; --kpi-glow:rgba(75,133,232,0.20);">
@@ -276,7 +276,7 @@
         </a>
 
         <!-- Pending Submissions -->
-        <a href="{% url 'grades:submission_list' %}" class="kpi-card group" style="--kpi-accent:#E9B723; --kpi-accent-2:#A16207; --kpi-glow:rgba(233,183,35,0.24);">
+        <a href="{% url 'grades:submission_list' %}?status=pending" class="kpi-card group" style="--kpi-accent:#E9B723; --kpi-accent-2:#A16207; --kpi-glow:rgba(233,183,35,0.24);">
             <div class="flex items-center gap-3">
                 <div class="kpi-icon">
                     <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
@@ -290,7 +290,7 @@
         </a>
 
         <!-- Validated Grades -->
-        <div class="kpi-card" style="--kpi-accent:#10B981; --kpi-accent-2:#047857; --kpi-glow:rgba(16,185,129,0.20);">
+        <a href="{% url 'grades:submission_list' %}?status=approved" class="kpi-card group" style="--kpi-accent:#10B981; --kpi-accent-2:#047857; --kpi-glow:rgba(16,185,129,0.20);">
             <div class="flex items-center gap-3">
                 <div class="kpi-icon">
                     <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>
@@ -301,7 +301,7 @@
                 </div>
             </div>
             <p class="kpi-sub">Locked and approved</p>
-        </div>
+        </a>
     </div>
 
     <!-- Quick Actions -->

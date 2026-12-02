@@ -102,11 +102,18 @@ always uses one ST1/ST2/TE column set.
     <tbody class="divide-y divide-slate-500/15">
         {% for item in grade_data %}
         {% with student=item.student grade=item.grade %}
+        {% ifchanged student.sex %}
+        <tr class="bg-slate-50/90 dark:bg-slate-800/70">
+            <td colspan="{% if assignment.subject.is_esp %}11{% else %}8{% endif %}" class="px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                {% if student.sex == 'M' %}Male{% elif student.sex == 'F' %}Female{% else %}Unspecified{% endif %}
+            </td>
+        </tr>
+        {% endifchanged %}
         <tr class="hover:bg-white/40 dark:hover:bg-white/5 transition-colors" x-data="gradeRow({w:{v:[{{ grade.written_work_1|default_if_none:'null' }},{{ grade.written_work_2|default_if_none:'null' }},{{ grade.written_work_3|default_if_none:'null' }},{{ grade.written_work_4|default_if_none:'null' }},{{ grade.written_work_5|default_if_none:'null' }}]},wa:{v:[{{ grade.written_work_affective_1|default_if_none:'null' }},{{ grade.written_work_affective_2|default_if_none:'null' }},{{ grade.written_work_affective_3|default_if_none:'null' }},{{ grade.written_work_affective_4|default_if_none:'null' }},{{ grade.written_work_affective_5|default_if_none:'null' }}]},p:{v:[{{ grade.performance_task_1|default_if_none:'null' }},{{ grade.performance_task_2|default_if_none:'null' }},{{ grade.performance_task_3|default_if_none:'null' }}]},pa:{v:[{{ grade.performance_task_affective_1|default_if_none:'null' }},{{ grade.performance_task_affective_2|default_if_none:'null' }},{{ grade.performance_task_affective_3|default_if_none:'null' }}]},pb:{v:[{{ grade.performance_task_behavioral_1|default_if_none:'null' }},{{ grade.performance_task_behavioral_2|default_if_none:'null' }},{{ grade.performance_task_behavioral_3|default_if_none:'null' }}]},a:{v:[{{ grade.assessment_1|default_if_none:'null' }},{{ grade.assessment_2|default_if_none:'null' }},{{ grade.assessment_3|default_if_none:'null' }}]},savedInitial:{% if grade %}{{ grade.initial_grade|floatformat:2 }}{% else %}null{% endif %}})">
             <td class="px-3 py-2">
                 <div class="flex items-center gap-2">
                     <div class="w-8 h-8 shrink-0 rounded-full bg-gradient-to-br from-primary to-primary-600 flex items-center justify-center text-white text-xs font-bold">{{ student.first_name|first }}{{ student.last_name|first }}</div>
-                    <div><p class="font-medium text-gray-900 dark:text-white">{{ student.full_name }}</p><p class="text-xs text-gray-500 dark:text-gray-400">{{ student.lrn }}</p></div>
+                    <div><p class="font-medium text-gray-900 dark:text-white">{{ student.last_name }}, {{ student.first_name }}{% if student.middle_name %} {{ student.middle_name|first }}.{% endif %}</p><p class="text-xs text-gray-500 dark:text-gray-400">{{ student.lrn }}</p></div>
                 </div>
             </td>
             <td class="px-3 py-2">
