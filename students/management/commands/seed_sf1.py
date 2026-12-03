@@ -2,6 +2,7 @@ import re
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
+from unicodedata import normalize
 
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
@@ -13,6 +14,11 @@ from students.models import Student
 
 def clean_text(value):
     return ' '.join(str(value).split())
+
+
+def matching_name(value):
+    normalized = normalize('NFC', value).translate(str.maketrans({'’': "'", '‐': '-', '‑': '-'}))
+    return clean_text(normalized).casefold()
 
 
 def read_roster(path, xlrd):
@@ -108,6 +114,10 @@ class Command(BaseCommand):
         parser.add_argument('files', nargs='+', type=Path, help='Paths to DepEd SF1 .xls workbooks.')
         parser.add_argument('--database', choices=tuple(connections), default=DEFAULT_DB_ALIAS)
         parser.add_argument('--dry-run', action='store_true', help='Validate and show counts without writing any data.')
+        parser.add_argument('--show-conflict-details', action='store_true',
+                            help='Print the SF1 and database names for a conflicting learner in this terminal.')
+        parser.add_argument('--skip-conflicts', action='store_true',
+                            help='Skip existing learners with a conflicting name or placement and import the rest.')
 
     def handle(self, *args, **options):
         try:
@@ -126,7 +136,10 @@ class Command(BaseCommand):
         database, dry_run = options['database'], options['dry_run']
         try:
             with transaction.atomic(using=database):
-                counts = self.import_rosters(rosters, database, dry_run)
+                counts = self.import_rosters(
+                    rosters, database, dry_run=dry_run,
+                    show_conflict_details=options['show_conflict_details'], skip_conflicts=options['skip_conflicts'],
+                )
         except DatabaseError as error:
             raise CommandError(
                 f'Import failed on database alias {database!r}. No changes were saved. Verify its migrations and connection.'
@@ -139,10 +152,11 @@ class Command(BaseCommand):
         for (year, grade, section), result in sorted(counts.items()):
             self.stdout.write(
                 f'{year} Grade {grade} – {section}: {result["create"]} new, '
-                f'{result["place"]} missing placements filled, {result["existing"]} already placed.'
+                f'{result["place"]} missing placements filled, {result["existing"]} already placed, '
+                f'{result["skip"]} skipped due to conflicts.'
             )
 
-    def import_rosters(self, rosters, database, dry_run):
+    def import_rosters(self, rosters, database, *, dry_run, show_conflict_details, skip_conflicts):
         years = SchoolYear.objects.using(database)
         grades = GradeLevel.objects.using(database)
         sections = Section.objects.using(database)
@@ -177,17 +191,32 @@ class Command(BaseCommand):
                         incoming.save(using=database)
                     continue
 
-                if any(clean_text(getattr(student, field)).casefold() != clean_text(getattr(incoming, field)).casefold()
-                       for field in ('first_name', 'last_name')):
-                    raise CommandError(f'{location}: the existing learner with this LRN has a different name.')
-
                 missing = []
+                conflicting_fields = []
                 for field, value in placement.items():
                     existing_id = getattr(student, f'{field}_id')
                     if existing_id is None:
                         missing.append(field)
                     elif existing_id != value.pk:
-                        raise CommandError(f'{location}: the existing learner has a conflicting {field.replace("_", " ")}.')
+                        conflicting_fields.append(field.replace('_', ' '))
+
+                same_first_and_last = all(
+                    matching_name(getattr(student, field)) == matching_name(getattr(incoming, field))
+                    for field in ('first_name', 'last_name')
+                )
+                same_full_name = matching_name(student.full_name) == matching_name(incoming.full_name)
+                if not (same_first_and_last or same_full_name):
+                    conflicting_fields.insert(0, 'name')
+                if conflicting_fields:
+                    conflict = f'{location}: existing student #{student.pk} has conflicting {", ".join(conflicting_fields)}.'
+                    if show_conflict_details:
+                        birthdate_match = 'matches' if student.birthdate == incoming.birthdate else 'differs'
+                        conflict += f' SF1: {incoming.full_name!r}. Database: {student.full_name!r}. Birth date {birthdate_match}.'
+                    if not skip_conflicts:
+                        raise CommandError(f'{conflict} No changes saved. Use --show-conflict-details to review the match.')
+                    self.stderr.write(self.style.WARNING(conflict))
+                    result['skip'] += 1
+                    continue
                 if missing:
                     result['place'] += 1
                     if not dry_run:

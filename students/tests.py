@@ -1,6 +1,10 @@
 from datetime import date
+from copy import deepcopy
+from io import StringIO
+from unittest.mock import patch
 from urllib.parse import urlencode
 
+from django.core.management import CommandError, call_command
 from django.test import TestCase
 from django.urls import reverse
 
@@ -183,3 +187,36 @@ class StudentPromotionTests(TestCase):
         self.assertEqual(self.client.get(url).status_code, 302)
         self.assertEqual(self.client.post(url, {'student': [self.student.pk]}).status_code, 302)
         self.assertFalse(StudentPromotion.objects.exists())
+
+
+class SeedSF1ConflictTests(TestCase):
+    def test_name_conflict_rolls_back_and_can_be_explicitly_skipped(self):
+        birthdate = date(2012, 1, 1)
+        existing = Student.objects.create(lrn='123456789012', first_name='Ana', last_name='Reyes',
+                                          sex='F', birthdate=birthdate)
+        roster = [(("2026-2027", 7, "Jade"), [
+            (Student(lrn='123456789013', first_name='Lia', last_name='Cruz', sex='F', birthdate=birthdate),
+             'roster.xls, row 15'),
+            (Student(lrn=existing.lrn, first_name='Maria', last_name='Reyes', sex='F', birthdate=birthdate),
+             'roster.xls, row 16'),
+        ])]
+
+        with patch.dict('sys.modules', {'xlrd': object()}), patch(
+            'students.management.commands.seed_sf1.read_roster', side_effect=lambda *_: deepcopy(roster[0]),
+        ):
+            with self.assertRaisesMessage(CommandError, 'conflicting name') as error:
+                call_command('seed_sf1', 'roster.xls')
+            self.assertNotIn('Maria Reyes', str(error.exception))
+            self.assertEqual(Student.objects.count(), 1)
+
+            with self.assertRaisesMessage(CommandError, "SF1: 'Maria Reyes'. Database: 'Ana Reyes'."):
+                call_command('seed_sf1', 'roster.xls', '--dry-run', '--show-conflict-details')
+
+            stdout, stderr = StringIO(), StringIO()
+            call_command('seed_sf1', 'roster.xls', '--skip-conflicts', stdout=stdout, stderr=stderr)
+            self.assertIn('1 skipped due to conflicts', stdout.getvalue())
+            self.assertIn('row 16', stderr.getvalue())
+            self.assertEqual(Student.objects.get(lrn='123456789013').section.name, 'Jade')
+            existing.refresh_from_db()
+            self.assertEqual(existing.full_name, 'Ana Reyes')
+            self.assertIsNone(existing.section)

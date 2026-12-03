@@ -130,6 +130,14 @@ uv run --with xlrd python manage.py seed_sf1 @sf1Files
 
 The import matches learners by LRN, fills missing placements, and rolls back the batch if an existing learner has a conflicting name or placement. SF1 contains roster and placement data only.
 
+If the command reports an LRN conflict, show the two names in your local terminal before changing any records:
+
+```powershell
+uv run --with xlrd python manage.py seed_sf1 --dry-run --show-conflict-details @sf1Files
+```
+
+Compare the SF1 row with the student in SMIS. If both refer to the same learner, correct the inaccurate name or LRN at its source and rerun the dry run. To review the rest of the roster while leaving conflicting records alone, add `--skip-conflicts` to the dry run. Remove `--dry-run` to import the non-conflicting rows.
+
 ### 11. Run development server
 
 ```bash
