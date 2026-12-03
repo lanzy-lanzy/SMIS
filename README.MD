@@ -106,6 +106,15 @@ uv run python manage.py createsuperuser
 uv run python manage.py seed_data
 ```
 
+To load a DepEd SF1 roster into the database instead, pass one or more legacy `.xls` files:
+
+```bash
+uv run --with xlrd python manage.py seed_sf1 --dry-run "JADE.xls" "JASPER.xls"
+uv run --with xlrd python manage.py seed_sf1 "JADE.xls" "JASPER.xls"
+```
+
+Run migrations on the target database first. Set `DATABASE_URL` for a different default database, or pass `--database ALIAS` for a Django database alias. The import matches learners by LRN, fills missing placements, and rolls back the whole batch if an existing learner has a conflicting name or placement. SF1 supplies roster data and does not contain subject marks.
+
 ### 11. Run development server
 
 ```bash
