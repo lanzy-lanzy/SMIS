@@ -132,4 +132,5 @@ def _record_promotion(student, school_year, grade_level, section, actor):
     student.grade_level = section.grade_level
     student.school_year = section.school_year
     student.section = section
-    student.save(update_fields=['grade_level', 'school_year', 'section', 'updated_at'])
+    student.status = 'continuing'
+    student.save(update_fields=['grade_level', 'school_year', 'section', 'status', 'updated_at'])

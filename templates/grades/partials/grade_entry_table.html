@@ -151,7 +151,11 @@ always uses one ST1/ST2/TE column set.
                 <div class="grade-domain-meta">Σ <span x-text="fmt(_a.total)">{{ grade.assessment|default:0 }}</span>/<span x-text="fmt(qaMax)">{{ maxes.qa|floatformat:"g" }}</span> · PS <span x-text="fmt(ps(_a, qaMax))">{{ grade.assessment_ps|floatformat:2 }}</span> · WS <span x-text="fmt(ws(_a, _qa, qaMax))">{{ grade.assessment_ws|floatformat:2 }}</span></div>
             </td>
             <td class="px-3 py-2 font-medium text-gray-700 dark:text-gray-200"><span x-text="initialGrade === null ? '-' : initialGrade.toFixed(2)">{% if grade %}{{ grade.initial_grade|floatformat:2 }}{% else %}-{% endif %}</span></td>
-            <td class="px-3 py-2 font-bold text-primary"><span x-text="termGrade === null ? '-' : termGrade">{% if grade %}{{ grade.term_grade }}{% else %}-{% endif %}</span></td>
+            <td class="px-3 py-2 font-bold">
+                <span class="{% if grade and grade.term_grade <= 74 %}text-red-700 dark:text-red-300{% else %}text-primary{% endif %}"
+                      :class="{ 'text-red-700 dark:text-red-300': termGrade !== null && termGrade <= 74, 'text-primary': termGrade === null || termGrade > 74 }"
+                      x-text="termGrade === null ? '-' : termGrade">{% if grade %}{{ grade.term_grade }}{% else %}-{% endif %}</span>
+            </td>
             <td class="px-3 py-2"><span class="inline-flex items-center px-2 py-1 rounded-lg text-xs font-semibold bg-primary/10 text-primary whitespace-nowrap" x-text="description">{% if grade %}{{ grade.description }}{% else %}-{% endif %}</span></td>
             <td class="px-3 py-2">
                 {% if grade.status == 'locked' or grade.status == 'validated' %}

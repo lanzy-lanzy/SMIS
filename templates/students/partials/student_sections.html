@@ -64,7 +64,7 @@
                                     <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
                                     {{ student.get_status_display }}
                                 </span>
-                                {% elif student.status == 'balik_aral' or student.status == 'active' %}
+                                {% elif student.status == 'balik_aral' or student.status == 'active' or student.status == 'continuing' %}
                                 <span class="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-lg bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300 font-medium">
                                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                                     {{ student.get_status_display }}

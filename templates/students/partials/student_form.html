@@ -45,10 +45,12 @@
                 <label class="block text-sm font-medium mb-1">Address</label>
                 {{ form.address }}
             </div>
+            {% if form.phone %}
             <div>
                 <label class="block text-sm font-medium mb-1">Phone</label>
                 {{ form.phone }}
             </div>
+            {% endif %}
         </div>
         <h3 class="text-lg font-semibold border-t pt-4">Parent/Guardian Information</h3>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -56,11 +58,13 @@
                 <label class="block text-sm font-medium mb-1">Parent/Guardian Name</label>
                 {{ form.parent_name }}
             </div>
+            {% if form.parent_phone %}
             <div>
                 <label class="block text-sm font-medium mb-1">Parent Phone</label>
                 {{ form.parent_phone }}
             </div>
-            <div class="md:col-span-2">
+            {% endif %}
+            <div {% if form.parent_phone %}class="md:col-span-2"{% endif %}>
                 <label class="block text-sm font-medium mb-1">Parent Address</label>
                 {{ form.parent_address }}
             </div>

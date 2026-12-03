@@ -12,7 +12,7 @@ from django.utils.http import urlencode
 from django.views.decorators.http import require_http_methods
 from itertools import groupby
 from .models import Student, StudentPromotion
-from .forms import StudentForm, StudentPromotionForm
+from .forms import StudentCreateForm, StudentForm, StudentPromotionForm
 from .promotion import (
     default_promotion_source_year, promote_cohort, promote_student, promotion_destinations, promotion_issues,
 )
@@ -160,7 +160,7 @@ def student_create(request):
     from academics.models import GradeLevel, Section, SchoolYear
 
     if request.method == "POST":
-        form = StudentForm(request.POST)
+        form = StudentCreateForm(request.POST)
         if form.is_valid():
             student = form.save()
             AuditLog.objects.create(
@@ -180,7 +180,7 @@ def student_create(request):
                 )
             return redirect("students:student_list")
     else:
-        form = StudentForm()
+        form = StudentCreateForm()
 
     context = {
         "form": form,

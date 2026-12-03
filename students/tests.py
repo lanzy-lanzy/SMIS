@@ -57,6 +57,7 @@ class StudentPromotionTests(TestCase):
         self.assertEqual(self.student.grade_level, self.grade8)
         self.assertEqual(self.student.school_year, self.destination_year)
         self.assertEqual(self.student.section, self.destination_section)
+        self.assertEqual(self.student.status, 'continuing')
         self.assertEqual(Grade.objects.filter(student=self.student, section=self.source_section).count(), 3)
         promotion = StudentPromotion.objects.get(student=self.student)
         self.assertEqual(promotion.from_section, self.source_section)
@@ -68,6 +69,20 @@ class StudentPromotionTests(TestCase):
         self.client.post(self.url, self.data)
         self.assertEqual(StudentPromotion.objects.count(), 1)
 
+    def test_add_student_accepts_continuing_status(self):
+        url = reverse('students:student_create')
+        for headers in ({}, {'HTTP_HX_REQUEST': 'true'}):
+            self.assertContains(self.client.get(url, **headers), '<option value="continuing">Continuing</option>', html=True)
+
+        response = self.client.post(url, {
+            'lrn': '789', 'first_name': 'Mia', 'last_name': 'Reyes', 'sex': 'F',
+            'birthdate': '2012-01-01', 'address': 'Home address', 'parent_name': 'Reyes',
+            'school_year': self.source_year.pk, 'grade_level': self.grade7.pk,
+            'section': self.source_section.pk, 'status': 'continuing',
+        })
+        self.assertRedirects(response, reverse('students:student_list'))
+        self.assertEqual(Student.objects.get(lrn='789').get_status_display(), 'Continuing')
+
     def test_draft_and_failing_grades_block_promotion(self):
         term_grade = Grade.objects.get(student=self.student, grading_period__order=1)
         Grade.objects.filter(pk=term_grade.pk).update(status='draft')
@@ -76,6 +91,7 @@ class StudentPromotionTests(TestCase):
         self.assertContains(self.client.post(self.url, self.data), 'A final grade of at least 75')
         self.student.refresh_from_db()
         self.assertEqual(self.student.grade_level, self.grade7)
+        self.assertEqual(self.student.status, 'active')
         self.assertFalse(StudentPromotion.objects.exists())
 
     def test_invalid_section_and_teacher_cannot_promote(self):
@@ -142,6 +158,7 @@ class StudentPromotionTests(TestCase):
             self.assertEqual(student.grade_level, self.grade8)
             self.assertEqual(student.section, self.destination_section)
             self.assertEqual(student.school_year, self.destination_year)
+            self.assertEqual(student.status, 'continuing')
         self.assertEqual(Grade.objects.filter(school_year=self.source_year).count(), 6)
         self.assertContains(self.client.post(url, {'student': [second.pk]}), 'no longer in this cohort')
 

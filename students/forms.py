@@ -53,6 +53,11 @@ class StudentForm(forms.ModelForm):
         return level
 
 
+class StudentCreateForm(StudentForm):
+    class Meta(StudentForm.Meta):
+        fields = tuple(field for field in StudentForm.Meta.fields if field not in ('phone', 'parent_phone'))
+
+
 class StudentPromotionForm(forms.Form):
     section = forms.ModelChoiceField(
         queryset=None, label='Destination section', empty_label='Choose a section',

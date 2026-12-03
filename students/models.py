@@ -4,7 +4,7 @@ from accounts.models import User
 # Statuses that count as currently enrolled in this school. The legacy
 # "active" value is included so records saved before the status set changed
 # still count as enrolled.
-ENROLLED_STATUSES = ('active', 'transferred_in', 'balik_aral', 'repeater')
+ENROLLED_STATUSES = ('active', 'continuing', 'transferred_in', 'balik_aral', 'repeater')
 
 
 class Student(models.Model):
@@ -14,6 +14,7 @@ class Student(models.Model):
     )
     
     STATUS_CHOICES = (
+        ('continuing', 'Continuing'),
         ('transferred_in', 'Transferred In'),
         ('transferred_out', 'Transferred Out'),
         ('balik_aral', 'Balik-Aral'),
