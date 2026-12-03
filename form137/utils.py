@@ -295,11 +295,14 @@ def build_grade_blocks(student) -> list:
             "school_year",
             "section",
             "section__adviser",
+            "section__grade_level",
         )
         .order_by(
             "school_year__name",
             "subject__grade_level__level",
             "grading_period__order",
+            "updated_at",
+            "pk",
         )
     )
 
@@ -319,12 +322,12 @@ def build_grade_blocks(student) -> list:
 
     for grade in grades_qs:
         sy_id = grade.school_year_id
-        gl_id = grade.subject.grade_level_id
-        key = (sy_id, gl_id)
+        grade_level = grade.section.grade_level if grade.section else grade.subject.grade_level
+        key = (sy_id, grade_level.pk)
 
         if key not in raw_blocks:
             raw_blocks[key] = {
-                "grade_level": grade.subject.grade_level,
+                "grade_level": grade_level,
                 "school_year": grade.school_year,
                 "section": grade.section,   # may be overwritten; consistent per block
                 "subjects": {},
@@ -337,13 +340,18 @@ def build_grade_blocks(student) -> list:
         bucket = raw_blocks[key]
         combined_mapeh = is_mapeh_subject(subject_name)
         if combined_mapeh and grade.component:
-            bucket["mapeh_components"].setdefault(period_order, {})[grade.component] = grade
+            period_grades = bucket["mapeh_components"].setdefault(period_order, {})
+            mark_key = grade.component
         else:
             if combined_mapeh:
                 subject_name = "MAPEH"
             elif subject_key.replace(" / ", "/") in VALUES_EDUCATION_ALIASES:
                 subject_name = "Edukasyon sa Pagpapakatao"
-            bucket["subjects"].setdefault(subject_name, {})[period_order] = grade
+            period_grades = bucket["subjects"].setdefault(subject_name, {})
+            mark_key = period_order
+        existing = period_grades.get(mark_key)
+        if existing is None or grade.subject.grade_level_id == grade_level.pk or existing.subject.grade_level_id != grade_level.pk:
+            period_grades[mark_key] = grade
 
         # Prefer the most recent section record (last write wins, but all
         # grades in the same block should share the same section).

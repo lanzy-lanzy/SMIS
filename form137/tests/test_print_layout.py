@@ -5,14 +5,14 @@ from django.template.context import BaseContext
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
-from academics.models import GradeLevel, GradingPeriod, SchoolYear, Section, Subject
+from academics.models import GradeLevel, GradingPeriod, SchoolYear, Section, Subject, TeacherAssignment
 from accounts.models import User
 from form137.models import Form137Record
 from form137.utils import (
     BLANK_FORM137_SUBJECTS,
     build_form137_pages,
 )
-from grades.models import Grade
+from grades.models import Grade, GradeSubmission
 from students.models import Student
 
 
@@ -199,6 +199,62 @@ class Form137PrintViewTests(Python314ContextCopyMixin, TestCase):
         self.assertNotContains(response, 'psyu-logo.png')
         self.assertContains(response, 'DELA CRUZ')
         self.assertContains(response, '<strong>9</strong>')
+
+    def test_grade_ten_updates_an_existing_preview_after_validation(self):
+        teacher = User.objects.create_user(username='teacher', role='teacher')
+        grade_ten = GradeLevel.objects.create(name='Grade 10', level=10)
+        jasper = Section.objects.create(name='Jasper', grade_level=grade_ten, school_year=self.sy2)
+        subject = Subject.objects.create(name='English', code='ENG10', grade_level=grade_ten)
+        assignment = TeacherAssignment.objects.create(
+            teacher=teacher, subject=subject, section=jasper, school_year=self.sy2,
+        )
+        Student.objects.filter(pk=self.student.pk).update(
+            grade_level=grade_ten, section=jasper, school_year=self.sy2, status='continuing',
+        )
+        GradingPeriod.objects.filter(pk=self.period2.pk).update(is_submissions_open=True)
+        self.client.force_login(teacher)
+        scores = {'period': self.period2.pk, 'action': 'submit', 'written_weight': 30,
+                  'performance_weight': 50, 'assessment_weight': 20}
+        for category in ('written', 'performance', 'assessment'):
+            scores[f'{category}_highest_1'] = 10
+            scores[f'student_{self.student.pk}_{category}_1'] = 9
+        self.client.post(reverse('grades:grade_save', args=[assignment.pk]), scores)
+        submission = GradeSubmission.objects.get(subject=subject, status='pending')
+        grade = Grade.objects.get(student=self.student, subject=subject)
+        self.assertEqual(grade.status, 'submitted')
+
+        self.client.force_login(self.registrar)
+        preview_url = reverse('form137:form137_preview', args=[self.record.pk])
+        preview = self.client.get(preview_url)
+        self.assertTrue(preview.context['back_blocks'][1]['is_blank'])
+        self.client.post(reverse('grades:submission_validate', args=[submission.pk]), {'action': 'validate'})
+        grade.refresh_from_db()
+        self.assertEqual(grade.status, 'validated')
+
+        preview = self.client.get(preview_url)
+        self.assertContains(preview, 'id="form137-front" hidden')
+        self.assertContains(preview, 'data-form-page="form137-back" aria-pressed="true"')
+        row = next(row for row in preview.context['back_blocks'][1]['subject_rows'] if row['display_name'] == 'English')
+        self.assertEqual(row['q1'], grade.quarter_grade)
+        generate = self.client.get(reverse('form137:form137_generate', args=[self.student.pk, self.sy2.pk]))
+        self.assertEqual(generate.context['record'].grade_level_id, grade_ten.pk)
+
+    def test_historical_grade_uses_the_section_grade_and_prefers_a_matching_subject(self):
+        english_eight = Subject.objects.create(name='English', code='ENG8', grade_level=self.gl8)
+        lookup = dict(student=self.student, grading_period=self.period1, school_year=self.sy1,
+                      section=self.section7, status='validated')
+        Grade.objects.create(**lookup, subject=english_eight, quarter_grade=77, final_grade=77)
+        self.client.force_login(self.registrar)
+        url = reverse('form137:form137_preview', args=[self.record.pk])
+        preview = self.client.get(url)
+        row = next(row for row in preview.context['front_blocks'][0]['subject_rows'] if row['display_name'] == 'English')
+        self.assertEqual(row['q1'], 77)
+
+        english_seven = Subject.objects.create(name='English', code='ENG7', grade_level=self.gl7)
+        Grade.objects.create(**lookup, subject=english_seven, quarter_grade=87, final_grade=87)
+        preview = self.client.get(url)
+        row = next(row for row in preview.context['front_blocks'][0]['subject_rows'] if row['display_name'] == 'English')
+        self.assertEqual(row['q1'], 87)
 
     def test_print_view_uses_three_terms_and_gmrc_label(self):
         esp = Subject.objects.create(name='ESP', code='ESP7', grade_level=self.gl7)

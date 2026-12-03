@@ -519,8 +519,8 @@
 <body>
     <div class="actions">
         <div class="page-switch" role="group" aria-label="Form 137 pages">
-            <button type="button" class="page-switch-btn is-active" data-form-page="form137-front" aria-pressed="true">Front</button>
-            <button type="button" class="page-switch-btn" data-form-page="form137-back" aria-pressed="false">Back</button>
+            <button type="button" class="page-switch-btn{% if not show_back %} is-active{% endif %}" data-form-page="form137-front" aria-pressed="{{ show_back|yesno:'false,true' }}">Grades 7–8</button>
+            <button type="button" class="page-switch-btn{% if show_back %} is-active{% endif %}" data-form-page="form137-back" aria-pressed="{{ show_back|yesno:'true,false' }}">Grades 9–10</button>
         </div>
         <span id="print-status" class="print-status {% if record.is_printed %}is-printed{% else %}is-unprinted{% endif %}">
             {% if record.is_printed %}Printed{% else %}Not printed{% endif %}
@@ -597,7 +597,7 @@
         })();
     </script>
 
-    <main class="page form-page" id="form137-front">
+    <main class="page form-page" id="form137-front"{% if show_back %} hidden{% endif %}>
         <div class="page-topline">
             <div class="sf-label">SF 10 -JHS</div>
             <div class="page-count">Page 1 of 2</div>
@@ -747,7 +747,7 @@
         </div>
     </main>
 
-    <main class="page form-page back-page" id="form137-back" hidden>
+    <main class="page form-page back-page" id="form137-back"{% if not show_back %} hidden{% endif %}>
         <div class="page-topline">
             <div class="sf-label">SF 10 -JHS</div>
             <div class="page-count">Page 2 of 2</div>

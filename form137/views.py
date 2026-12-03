@@ -7,7 +7,7 @@ from django.db.models import Q, Count
 from django.utils import timezone
 from datetime import timedelta
 from .models import Form137Record
-from .utils import build_form137_pages, build_grade_blocks
+from .utils import BACK_PAGE_LEVELS, build_form137_pages, build_grade_blocks
 from students.models import Student
 from grades.models import Grade
 from academics.models import SchoolProfile, SchoolYear, GradeLevel, GradingPeriod, Subject
@@ -16,13 +16,19 @@ from accounts.models import AuditLog
 from accounts.decorators import role_required
 
 
-def _form137_print_context(student, school_year, record):
-    pages = build_form137_pages(build_grade_blocks(student))
+def _form137_print_context(student, school_year, record, grade_blocks):
+    pages = build_form137_pages(grade_blocks)
+    year_blocks = [block for block in grade_blocks if block['school_year'] == school_year]
+    active_grade = year_blocks[-1]['grade_level'] if year_blocks else record.grade_level
+    has_back_grades = any(not block['is_blank'] for block in pages['back_blocks'])
+    has_front_grades = any(not block['is_blank'] for block in pages['front_blocks'])
+    show_back = has_back_grades and (active_grade.level in BACK_PAGE_LEVELS or not has_front_grades)
     return {
         'student': student,
         'school_year': school_year,
         'record': record,
         'school_head_name': SchoolProfile.current().principal_name,
+        'show_back': show_back,
         **pages,
     }
 
@@ -93,7 +99,8 @@ def form137_generate(request, student_pk, sy_pk):
         messages.warning(request, 'No validated grades found for this student.')
         return redirect('form137:form137_list')
 
-    grade_level = grade_blocks[0]["grade_level"]
+    year_blocks = [block for block in grade_blocks if block['school_year'] == school_year]
+    grade_level = (year_blocks or grade_blocks)[-1]['grade_level']
 
     record, created = Form137Record.objects.get_or_create(
         student=student,
@@ -115,17 +122,19 @@ def form137_generate(request, student_pk, sy_pk):
         student,
         school_year,
         record,
+        grade_blocks,
     ))
 
 
 @role_required('admin', 'registrar')
 def form137_preview(request, record_pk):
-    record = get_object_or_404(Form137Record, pk=record_pk)
+    record = get_object_or_404(Form137Record.objects.select_related('student', 'school_year', 'grade_level'), pk=record_pk)
 
     return render(request, 'form137/form137_print.html', _form137_print_context(
         record.student,
         record.school_year,
         record,
+        build_grade_blocks(record.student),
     ))
 
 
@@ -172,10 +181,11 @@ def form137_bulk_generate(request):
                 student=student,
                 school_year=school_year,
                 status__in=['validated', 'locked']
-            ).select_related('subject')
+            ).select_related('section__grade_level', 'subject__grade_level')
             
-            if grades.exists():
-                grade_level = grades.first().subject.grade_level
+            grade = grades.first()
+            if grade:
+                grade_level = grade.section.grade_level if grade.section else grade.subject.grade_level
                 record, created = Form137Record.objects.get_or_create(
                     student=student,
                     school_year=school_year,
