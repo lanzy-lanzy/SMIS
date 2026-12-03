@@ -1,9 +1,11 @@
+import json
+
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
 
 from academics.models import GradeLevel, SchoolYear, Section, Subject, TeacherAssignment
-from accounts.models import User
+from accounts.models import AuditLog, User
 
 
 class AssignmentConflictTests(TestCase):
@@ -61,11 +63,31 @@ class AssignmentConflictTests(TestCase):
         }
         response = self.client.post(url, data, HTTP_HX_REQUEST='true')
         self.assertContains(response, 'is already assigned to Ana Reyes')
-        self.assertContains(response, f'<option value="{self.free_section.pk}" selected>')
+        self.assertContains(response, f'name="sections" value="{self.free_section.pk}"')
+        self.assertTrue(list(response.context['form']['sections'])[1].data['selected'])
         self.assertEqual(TeacherAssignment.objects.count(), 1)
         response = self.client.post(url, {**data, 'sections': [self.free_section.pk]}, HTTP_HX_REQUEST='true')
-        self.assertEqual(response['HX-Trigger'], 'close-modal,refreshTable')
+        self.assertIn('close-modal', json.loads(response['HX-Trigger']))
         self.assertTrue(TeacherAssignment.objects.filter(section=self.free_section, teacher=self.other_teacher).exists())
+
+    def test_bulk_skips_existing_assignments_for_the_selected_teacher(self):
+        url = reverse('academics:assignment_bulk_create')
+        data = {
+            'teacher': self.teacher.pk, 'school_year': self.year.pk,
+            'subjects': [self.subject.pk], 'sections': [self.section.pk, self.free_section.pk],
+        }
+        response = self.client.post(url, data, HTTP_HX_REQUEST='true')
+        events = json.loads(response['HX-Trigger'])
+        self.assertEqual(events['bulkAssignmentSaved'], '1 assignment created. 1 already assigned and skipped.')
+        self.assertTrue(TeacherAssignment.objects.filter(section=self.free_section, teacher=self.teacher).exists())
+        self.assertTrue(TeacherAssignment.objects.filter(pk=self.assignment.pk, teacher=self.teacher).exists())
+        self.assertEqual(TeacherAssignment.objects.count(), 2)
+        self.assertEqual(AuditLog.objects.filter(model_name='TeacherAssignment').count(), 1)
+
+        response = self.client.post(url, data, HTTP_HX_REQUEST='true')
+        self.assertContains(response, 'This teacher already has all the selected assignments.')
+        self.assertEqual(TeacherAssignment.objects.count(), 2)
+        self.assertEqual(AuditLog.objects.filter(model_name='TeacherAssignment').count(), 1)
 
     def test_database_rejects_duplicate_slots(self):
         with self.assertRaises(IntegrityError), transaction.atomic():

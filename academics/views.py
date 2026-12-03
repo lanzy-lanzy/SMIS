@@ -1,3 +1,6 @@
+import json
+from itertools import product
+
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.http import HttpResponse
@@ -851,35 +854,60 @@ def assignment_edit(request, pk):
 @admin_required
 def assignment_bulk_create(request):
     form = BulkTeacherAssignmentForm(request.POST if request.method == "POST" else None)
+    is_modal = bool(request.headers.get("HX-Request"))
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
         teacher = data["teacher"]
-        assignments = [
-            TeacherAssignment(teacher=teacher, subject=subject, section=section, school_year=data["school_year"])
-            for subject in data["subjects"]
-            for section in data["sections"]
-        ]
-        try:
-            with transaction.atomic():
-                TeacherAssignment.objects.bulk_create(assignments)
+        created_count = 0
+        skipped_count = 0
+        with transaction.atomic():
+            for subject, section in product(data["subjects"], data["sections"]):
+                assignment, created = TeacherAssignment.objects.get_or_create(
+                    subject=subject, section=section, school_year=data["school_year"],
+                    defaults={"teacher": teacher},
+                )
+                if assignment.teacher_id != teacher.pk:
+                    # A different teacher claimed the slot after validation.
+                    form.add_assignment_conflict(assignment)
+                    transaction.set_rollback(True)
+                    break
+                created_count += int(created)
+                skipped_count += int(not created)
+            if not form.errors and created_count:
+                teacher_name = teacher.get_full_name() or teacher.username
                 AuditLog.objects.create(
                     user=request.user,
                     action="create",
                     model_name="TeacherAssignment",
-                    description=f"Bulk created {len(assignments)} assignments for {teacher.get_full_name()}",
+                    description=f"Bulk assigned {created_count} subject-section combinations to {teacher_name}",
                 )
-        except IntegrityError:
-            if not form.add_occupied_errors():
-                raise
-        else:
-            messages.success(request, f"{len(assignments)} assignments created for {teacher.get_full_name() or teacher.username}.")
-            if request.headers.get("HX-Request"):
-                return HttpResponse(headers={"HX-Trigger": "close-modal,refreshTable"})
-            return redirect("academics:assignment_list")
+        if not form.errors:
+            if not created_count:
+                form.add_error(None, "This teacher already has all the selected assignments.")
+            else:
+                message = f"{created_count} {'assignment' if created_count == 1 else 'assignments'} created."
+                if skipped_count:
+                    message += f" {skipped_count} already assigned and skipped."
+                if is_modal:
+                    return HttpResponse(
+                        headers={"HX-Trigger": json.dumps({
+                            "bulkAssignmentSaved": message, "close-modal": None, "refreshTable": None,
+                        })},
+                    )
+                messages.success(request, message)
+                return redirect("academics:assignment_list")
 
-    template = ("academics/partials/assignment_bulk_form.html" if request.headers.get("HX-Request")
+    template = ("academics/partials/assignment_bulk_form.html" if is_modal
                 else "academics/assignment_bulk_form.html")
-    return render(request, template, {"form": form})
+    occupied_slots = [
+        [slot.school_year_id, slot.subject_id, slot.section_id, slot.teacher_id,
+         slot.teacher.get_full_name() or slot.teacher.username]
+        for slot in TeacherAssignment.objects.filter(subject__is_active=True).select_related("teacher")
+    ]
+    return render(request, template, {
+        "form": form, "is_modal": is_modal, "grade_levels": GradeLevel.objects.all(),
+        "occupied_slots": occupied_slots,
+    })
 
 
 @admin_required

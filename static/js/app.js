@@ -51,6 +51,10 @@ document.addEventListener('DOMContentLoaded', function() {
             setTimeout(() => toast.remove(), 300);
         }, 3000);
     };
+
+    document.body.addEventListener('bulkAssignmentSaved', function (event) {
+        window.showToast(event.detail.value);
+    });
     
     // Auto-dismiss Django messages as toasts (initial page load).
     document.querySelectorAll('[data-toast]').forEach(function (msg) {
@@ -119,6 +123,84 @@ function modal() {
             const modalContent = document.getElementById('modal-content');
             if (modalContent) modalContent.innerHTML = '';
         }
+    };
+}
+
+function bulkTeacherAssignment() {
+    let form;
+    let groups;
+    let occupied;
+    return {
+        hasSelection: false,
+        newCount: 0,
+        alreadyAssigned: [],
+        conflicts: [],
+        get canSubmit() {
+            return this.hasSelection && this.newCount > 0 && !this.conflicts.length;
+        },
+        get buttonLabel() {
+            if (!this.newCount) return 'Create assignments';
+            return `Create ${this.newCount} ${this.newCount === 1 ? 'assignment' : 'assignments'}`;
+        },
+        init() {
+            form = this.$root.querySelector('form');
+            const slots = JSON.parse(this.$root.querySelector('#bulk-assignment-slots').textContent);
+            occupied = new Map(slots.map(([year, subject, section, teacher, name]) => [
+                `${year}/${subject}/${section}`, { teacher: String(teacher), name },
+            ]));
+            groups = Array.from(form.querySelectorAll('[data-choice-group]')).map(group => ({
+                group,
+                choices: Array.from(group.querySelectorAll('[data-choice]')).map(row => ({
+                    row, input: row.querySelector('input'), label: row.querySelector('[data-choice-label]').textContent,
+                })),
+            }));
+            this.update();
+        },
+        toggleVisible(event) {
+            const group = event.currentTarget.closest('[data-choice-group]');
+            const visible = groups.find(item => item.group === group).choices.filter(choice => !choice.row.hidden);
+            const checked = !visible.every(choice => choice.input.checked);
+            visible.forEach(choice => { choice.input.checked = checked; });
+            this.update();
+        },
+        update() {
+            const { teacher, school_year: schoolYear } = form.elements;
+            const year = schoolYear.value;
+            const grade = form.querySelector('[data-grade-filter]').value;
+            const [subjects, sections] = groups.map(({ group, choices }) => {
+                choices.forEach(({ row, input }) => {
+                    const wrongYear = input.dataset.year && input.dataset.year !== year;
+                    input.disabled = Boolean(wrongYear);
+                    if (wrongYear) input.checked = false;
+                    row.hidden = input.disabled || Boolean(grade && input.dataset.grade !== grade);
+                });
+                const selected = choices.filter(choice => choice.input.checked);
+                const visible = choices.filter(choice => !choice.row.hidden);
+                group.querySelector('[data-selected-count]').textContent = `${selected.length} selected`;
+                group.querySelector('[data-no-choices]').hidden = visible.length > 0;
+                const toggle = group.querySelector('[data-toggle-visible]');
+                toggle.hidden = !visible.length;
+                toggle.textContent = visible.every(choice => choice.input.checked) ? 'Clear shown' : 'Select shown';
+                return selected;
+            });
+
+            this.hasSelection = Boolean(teacher.value && year && subjects.length && sections.length);
+            this.newCount = 0;
+            this.alreadyAssigned = [];
+            this.conflicts = [];
+            if (!this.hasSelection) return;
+
+            for (const subject of subjects) {
+                for (const section of sections) {
+                    const key = `${year}/${subject.input.value}/${section.input.value}`;
+                    const existing = occupied.get(key);
+                    const label = `${subject.label} · ${section.label}`;
+                    if (!existing) this.newCount++;
+                    else if (existing.teacher === teacher.value) this.alreadyAssigned.push({ key, label });
+                    else this.conflicts.push({ key, label: `${label} — ${existing.name}` });
+                }
+            }
+        },
     };
 }
 

@@ -385,22 +385,37 @@ class TeacherAssignmentForm(forms.ModelForm):
         return False
 
 
+class BulkAssignmentCheckboxes(forms.CheckboxSelectMultiple):
+    def create_option(self, *args, **kwargs):
+        option = super().create_option(*args, **kwargs)
+        instance = option['value'].instance
+        option['attrs']['data-grade'] = instance.grade_level_id
+        if isinstance(instance, Section):
+            option['attrs']['data-year'] = instance.school_year_id
+        return option
+
+
 class BulkTeacherAssignmentForm(forms.Form):
     teacher = forms.ModelChoiceField(queryset=User.objects.filter(role='teacher', is_active=True))
     school_year = forms.ModelChoiceField(queryset=SchoolYear.objects.order_by('-is_current', '-name'))
-    subjects = forms.ModelMultipleChoiceField(queryset=Subject.objects.filter(is_active=True).select_related('grade_level'))
-    sections = forms.ModelMultipleChoiceField(queryset=Section.objects.select_related('grade_level', 'school_year'))
+    subjects = forms.ModelMultipleChoiceField(
+        queryset=Subject.objects.filter(is_active=True).select_related('grade_level'),
+        widget=BulkAssignmentCheckboxes,
+    )
+    sections = forms.ModelMultipleChoiceField(
+        queryset=Section.objects.select_related('grade_level'),
+        widget=BulkAssignmentCheckboxes,
+    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.initial.setdefault('school_year', SchoolYear.objects.filter(is_current=True).first())
         self.fields['teacher'].label_from_instance = lambda user: user.get_full_name() or user.username
         self.fields['subjects'].label_from_instance = lambda subject: f'{subject} ({subject.grade_level})'
-        self.fields['sections'].label_from_instance = lambda section: f'{section} ({section.school_year})'
-        for name, field in self.fields.items():
-            field.widget.attrs['class'] = 'w-full rounded-lg border px-3 py-2'
-            if name in ('subjects', 'sections'):
-                field.widget.attrs['size'] = 5
+        for name in ('teacher', 'school_year'):
+            self.fields[name].widget.attrs['class'] = 'w-full rounded-lg border px-3 py-2'
+        for name in ('subjects', 'sections'):
+            self.fields[name].widget.attrs['class'] = 'peer h-4 w-4 shrink-0 accent-primary'
 
     def clean(self):
         cleaned = super().clean()
@@ -408,21 +423,17 @@ class BulkTeacherAssignmentForm(forms.Form):
         year = cleaned.get('school_year')
         if sections is not None and year and sections.exclude(school_year=year).exists():
             self.add_error('sections', 'Select only sections from the selected school year.')
-        self.add_occupied_errors()
+        teacher, subjects = cleaned.get('teacher'), cleaned.get('subjects')
+        if teacher and subjects is not None and cleaned.get('sections') is not None and year:
+            occupied = TeacherAssignment.objects.filter(
+                subject__in=subjects, section__in=sections, school_year=year,
+            ).exclude(teacher=teacher).select_related('teacher', 'subject', 'section__grade_level')
+            for assignment in occupied:
+                self.add_assignment_conflict(assignment)
         return cleaned
 
-    def add_occupied_errors(self):
-        subjects = self.cleaned_data.get('subjects')
-        sections = self.cleaned_data.get('sections')
-        year = self.cleaned_data.get('school_year')
-        if subjects is None or sections is None or not year:
-            return False
-        occupied = list(TeacherAssignment.objects.filter(
-            subject__in=subjects, section__in=sections, school_year=year,
-        ).select_related('teacher', 'subject', 'section__grade_level').order_by('section__name', 'subject__name'))
-        for assignment in occupied:
-            self.add_error(None, _occupied_assignment_message(assignment))
-        return bool(occupied)
+    def add_assignment_conflict(self, assignment):
+        self.add_error(None, _occupied_assignment_message(assignment))
 
 
 def _occupied_assignment_message(assignment):

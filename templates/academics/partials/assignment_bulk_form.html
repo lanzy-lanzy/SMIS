@@ -1,76 +1,83 @@
-<div class="p-6">
-    <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-semibold">Bulk Assign Teacher</h3>
-        <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+<div data-bulk-assignment x-data="bulkTeacherAssignment()">
+    <header class="flex items-start gap-4 border-b border-slate-200 bg-linear-to-br from-blue-50 to-white px-5 py-5 dark:border-slate-700 dark:from-slate-800 dark:to-slate-900 sm:px-7">
+        <div class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary text-white">
+            <svg aria-hidden="true" class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>
+        </div>
+        <div class="min-w-0 flex-1">
+            <h2 id="bulk-assignment-title" class="text-xl font-bold text-slate-900 dark:text-white">Bulk assign teacher</h2>
+            <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">Choose a teacher, then select the subjects and sections to assign.</p>
+        </div>
+        {% if is_modal %}
+        <button type="button" onclick="closeModal()" class="app-icon-button shrink-0" aria-label="Close bulk assignment">
+            <svg aria-hidden="true" class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m6 6 12 12M18 6 6 18"/></svg>
         </button>
-    </div>
-    <p class="text-sm text-gray-500 mb-4">Assign a teacher to multiple subjects and sections at once.</p>
-    
-    <form method="post" hx-post="{{ request.path }}" hx-target="#modal-content" hx-swap="innerHTML" class="space-y-4">
+        {% endif %}
+    </header>
+
+    {{ occupied_slots|json_script:"bulk-assignment-slots" }}
+    <form method="post" aria-labelledby="bulk-assignment-title" @change="update()"
+          {% if is_modal %}hx-post="{{ request.path }}" hx-target="#modal-content" hx-swap="innerHTML" hx-disabled-elt="find [type=submit]"{% endif %}>
         {% csrf_token %}
-        {% include "academics/partials/assignment_errors.html" %}
-        
-        <!-- Teacher -->
-        <div>
-            <label for="id_teacher" class="block text-sm font-medium mb-1">Teacher *</label>
-            {{ form.teacher }}
+        <div class="space-y-5 px-5 py-5 sm:px-7">
+            {% include "academics/partials/assignment_errors.html" %}
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <div class="col-span-2 sm:col-span-1">
+                    <label for="{{ form.teacher.id_for_label }}" class="mb-1.5 block text-sm font-semibold">Teacher</label>
+                    {{ form.teacher }}
+                </div>
+                <div>
+                    <label for="{{ form.school_year.id_for_label }}" class="mb-1.5 block text-sm font-semibold">School year</label>
+                    {{ form.school_year }}
+                </div>
+                <div x-cloak>
+                    <label for="bulk-grade-filter" class="mb-1.5 block text-sm font-semibold">Filter by grade</label>
+                    <select id="bulk-grade-filter" data-grade-filter class="w-full rounded-lg border px-3 py-2">
+                        <option value="">All grades</option>
+                        {% for grade in grade_levels %}<option value="{{ grade.pk }}">{{ grade.name }}</option>{% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <p class="mb-2 text-sm text-slate-600 dark:text-slate-300">Each selected subject is paired with every selected section.</p>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    {% include "academics/partials/assignment_bulk_choices.html" with field=form.subjects heading="Subjects" %}
+                    {% include "academics/partials/assignment_bulk_choices.html" with field=form.sections heading="Sections" %}
+                </div>
+            </div>
+
+            <section x-cloak aria-labelledby="bulk-preview-title" class="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800">
+                <h3 id="bulk-preview-title" class="text-sm font-semibold">Assignment preview</h3>
+                <p x-show="!hasSelection" class="mt-1 text-sm text-slate-600 dark:text-slate-300">Select a teacher, at least one subject, and at least one section to see what will be added.</p>
+                <div x-show="hasSelection" class="mt-2" aria-live="polite">
+                    <div class="flex flex-wrap gap-2 text-xs font-semibold">
+                        <span class="rounded-full bg-emerald-100 px-2.5 py-1 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"><span x-text="newCount"></span> new</span>
+                        <span class="rounded-full bg-slate-200 px-2.5 py-1 text-slate-700 dark:bg-slate-700 dark:text-slate-200"><span x-text="alreadyAssigned.length"></span> already assigned</span>
+                        <span x-show="conflicts.length" class="rounded-full bg-amber-100 px-2.5 py-1 text-amber-900 dark:bg-amber-950 dark:text-amber-200"><span x-text="conflicts.length"></span> assigned to other teachers</span>
+                    </div>
+                </div>
+                <details x-show="alreadyAssigned.length" class="mt-2 text-sm text-slate-600 dark:text-slate-300">
+                    <summary class="cursor-pointer">See existing assignments to be skipped</summary>
+                    <ul class="mt-1 max-h-24 list-disc overflow-y-auto pl-5">
+                        <template x-for="slot in alreadyAssigned" :key="slot.key"><li x-text="slot.label"></li></template>
+                    </ul>
+                </details>
+                <div x-show="conflicts.length" class="mt-2 text-sm text-amber-900 dark:text-amber-200">
+                    <p>Adjust your selections to clear these conflicts.</p>
+                    <ul class="mt-1 max-h-24 list-disc overflow-y-auto pl-5">
+                        <template x-for="slot in conflicts" :key="slot.key"><li x-text="slot.label"></li></template>
+                    </ul>
+                </div>
+            </section>
         </div>
-        
-        <!-- School Year -->
-        <div>
-            <label for="id_school_year" class="block text-sm font-medium mb-1">School Year *</label>
-            {{ form.school_year }}
-        </div>
-        
-        <!-- Subjects (Multiple) -->
-        <div>
-            <label for="id_subjects" class="block text-sm font-medium mb-1">Subjects * (Hold Ctrl/Cmd to select multiple)</label>
-            {{ form.subjects }}
-            <p class="text-xs text-gray-500 mt-1">Select one or more subjects</p>
-        </div>
-        
-        <!-- Sections (Multiple) -->
-        <div>
-            <label for="id_sections" class="block text-sm font-medium mb-1">Sections * (Hold Ctrl/Cmd to select multiple)</label>
-            {{ form.sections }}
-            <p class="text-xs text-gray-500 mt-1">Select one or more sections</p>
-        </div>
-        
-        <!-- Preview -->
-        <div class="bg-gray-50 dark:bg-slate-700/50 rounded-lg p-4">
-            <div class="text-sm font-medium mb-2">Assignment Preview</div>
-            <p class="text-sm text-gray-600 dark:text-gray-400">
-                Selected combinations: <strong id="assignment-count">0</strong> assignment(s).
-                <br>1 teacher x <span id="subject-count">0</span> subjects x <span id="section-count">0</span> sections
-            </p>
-        </div>
-        
-        <div class="flex gap-3 pt-4 border-t">
-            <button type="submit" class="btn btn-accent">Create Assignments</button>
+
+        <footer class="sticky bottom-0 z-10 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-white px-5 py-4 dark:border-slate-700 dark:bg-slate-900 sm:px-7">
+            {% if is_modal %}
             <button type="button" onclick="closeModal()" class="btn btn-secondary">Cancel</button>
-        </div>
+            {% else %}
+            <a href="{% url 'academics:assignment_list' %}" class="btn btn-secondary">Cancel</a>
+            {% endif %}
+            <button type="submit" :disabled="!canSubmit" class="btn btn-primary disabled:cursor-not-allowed disabled:opacity-50" x-text="buttonLabel">Create assignments</button>
+        </footer>
     </form>
-    
-    <script>
-        (function () {
-            const subjectSelect = document.querySelector('select[name="subjects"]');
-            const sectionSelect = document.querySelector('select[name="sections"]');
-            const subjectCount = document.getElementById('subject-count');
-            const sectionCount = document.getElementById('section-count');
-            const assignmentCount = document.getElementById('assignment-count');
-        
-            function updateCount() {
-                const subjects = subjectSelect.selectedOptions.length;
-                const sections = sectionSelect.selectedOptions.length;
-                subjectCount.textContent = subjects;
-                sectionCount.textContent = sections;
-                assignmentCount.textContent = subjects * sections;
-            }
-        
-            subjectSelect.addEventListener('change', updateCount);
-            sectionSelect.addEventListener('change', updateCount);
-            updateCount();
-        })();
-    </script>
 </div>
