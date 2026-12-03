@@ -93,7 +93,8 @@ class AssignmentConflictTests(TestCase):
         url = reverse('academics:assignment_create')
         response = self.client.get(url, HTTP_HX_REQUEST='true')
         self.assertContains(response, 'Assign Teacher')
-        self.assertContains(response, 'Add a class schedule (optional)')
+        self.assertContains(response, 'Class Schedule')
+        self.assertContains(response, 'Add Day Slot')
         data = {
             'teacher': self.teacher.pk, 'school_year': self.year.pk, 'grade': self.subject.grade_level_id,
             'subjects': [self.subject.pk], 'sections': [self.free_section.pk],

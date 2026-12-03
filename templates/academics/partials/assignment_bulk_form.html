@@ -43,6 +43,10 @@
                 </div>
             </div>
 
+            <fieldset disabled :disabled="!canSchedule" class="min-w-0" aria-label="Optional class schedule">
+                {% include 'academics/partials/assignment_schedule_fields.html' with form=schedule_form schedule_requires_single=True %}
+            </fieldset>
+
             <section x-cloak aria-labelledby="bulk-preview-title" class="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800">
                 <h3 id="bulk-preview-title" class="text-sm font-semibold">Assignment preview</h3>
                 <p x-show="!hasSelection" class="mt-1 text-sm text-slate-600 dark:text-slate-300">Select a teacher, at least one subject, and at least one section to see what will be added.</p>
@@ -67,12 +71,6 @@
                 </div>
             </section>
 
-            <details x-cloak x-show="canSchedule" class="rounded-xl border border-slate-200 p-3 dark:border-slate-700" {% if schedule_form %}open{% endif %}>
-                <summary class="cursor-pointer text-sm font-semibold">Add a class schedule (optional)</summary>
-                <fieldset :disabled="!canSchedule" class="mt-3 min-w-0">
-                    {% include 'academics/partials/assignment_schedule_fields.html' with form=schedule_form %}
-                </fieldset>
-            </details>
         </div>
 
         <footer class="sticky bottom-0 z-10 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-white px-5 py-4 dark:border-slate-700 dark:bg-slate-900 sm:px-7">
