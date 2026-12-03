@@ -29,6 +29,9 @@
                     {{ a.subject.code }}
                 </span>
                 <span class="ml-1 text-gray-600 dark:text-gray-400">{{ a.subject.name }}</span>
+                {% if a.subject.grade_level_id != a.section.grade_level_id %}
+                <span class="mt-1 block text-xs font-semibold text-amber-800 dark:text-amber-300">Grade mismatch · subject belongs to {{ a.subject.grade_level }}</span>
+                {% endif %}
             </td>
             <td class="px-4 py-3">{{ a.section.name }}</td>
             <td class="px-4 py-3">{{ a.section.grade_level }}</td>

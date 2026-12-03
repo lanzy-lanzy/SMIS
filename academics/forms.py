@@ -90,7 +90,30 @@ def _format_time_12h(value):
     return value.strftime('%I:%M %p').lstrip('0')
 
 
+class AssignmentChoiceMetadata:
+    def create_option(self, *args, **kwargs):
+        option = super().create_option(*args, **kwargs)
+        instance = getattr(option['value'], 'instance', None)
+        if instance is not None:
+            option['attrs']['data-grade'] = instance.grade_level_id
+            if isinstance(instance, Section):
+                option['attrs']['data-year'] = instance.school_year_id
+        return option
+
+
+class AssignmentSelect(AssignmentChoiceMetadata, forms.Select):
+    pass
+
+
+class AssignmentCheckboxes(AssignmentChoiceMetadata, forms.CheckboxSelectMultiple):
+    pass
+
+
 class TeacherAssignmentForm(forms.ModelForm):
+    grade = forms.ModelChoiceField(
+        queryset=GradeLevel.objects.all(), required=False, empty_label='Choose a grade',
+        widget=forms.Select(attrs={'required': True}),
+    )
     days = forms.MultipleChoiceField(
         choices=TeacherAssignment.DAY_CHOICES,
         required=False,
@@ -102,6 +125,8 @@ class TeacherAssignmentForm(forms.ModelForm):
         model = TeacherAssignment
         fields = ('teacher', 'subject', 'section', 'school_year', 'days', 'start_time', 'end_time', 'room')
         widgets = {
+            'subject': AssignmentSelect,
+            'section': AssignmentSelect,
             'start_time': forms.TimeInput(attrs={'type': 'time'}, format='%H:%M'),
             'end_time': forms.TimeInput(attrs={'type': 'time'}, format='%H:%M'),
             'room': forms.TextInput(attrs={'placeholder': 'e.g. Room 101, Science Lab'}),
@@ -112,6 +137,17 @@ class TeacherAssignmentForm(forms.ModelForm):
         self.fields['teacher'].label_from_instance = lambda user: user.get_full_name() or user.username
         self.fields['section'].queryset = Section.objects.select_related('grade_level', 'school_year')
         self.fields['section'].label_from_instance = lambda section: f'{section} ({section.school_year})'
+        self.fields['subject'].queryset = Subject.objects.select_related('grade_level')
+        self.fields['subject'].label_from_instance = lambda subject: f'{subject} ({subject.grade_level})'
+        self.original_grade_mismatch = None
+        if self.instance.pk:
+            section, subject = self.instance.section, self.instance.subject
+            self.initial.setdefault('grade', section.grade_level_id)
+            if subject.grade_level_id != section.grade_level_id:
+                self.original_grade_mismatch = (
+                    f'{subject.code} belongs to {subject.grade_level}, while {section.name} is in '
+                    f'{section.grade_level}. Choose the correct grade, subject, and section to repair this assignment.'
+                )
         self.fields['start_time'].label = 'Start Time'
         self.fields['end_time'].label = 'End Time'
         self.fields['room'].label = 'Room (Optional)'
@@ -179,8 +215,14 @@ class TeacherAssignmentForm(forms.ModelForm):
 
     def clean(self):
         cleaned = super().clean()
+        subject = cleaned.get('subject')
         section = cleaned.get('section')
         year = cleaned.get('school_year')
+        grade = cleaned.get('grade')
+        if subject and section and subject.grade_level_id != section.grade_level_id:
+            self.add_error('subject', 'Choose a subject that belongs to the section’s grade.')
+        elif grade and any(item and item.grade_level_id != grade.pk for item in (subject, section)):
+            self.add_error('grade', 'Choose the same grade as the subject and section.')
         if section and year and section.school_year_id != year.pk:
             self.add_error('section', 'Select a section from the selected school year.')
         self.add_occupied_error()
@@ -385,26 +427,20 @@ class TeacherAssignmentForm(forms.ModelForm):
         return False
 
 
-class BulkAssignmentCheckboxes(forms.CheckboxSelectMultiple):
-    def create_option(self, *args, **kwargs):
-        option = super().create_option(*args, **kwargs)
-        instance = option['value'].instance
-        option['attrs']['data-grade'] = instance.grade_level_id
-        if isinstance(instance, Section):
-            option['attrs']['data-year'] = instance.school_year_id
-        return option
-
-
 class BulkTeacherAssignmentForm(forms.Form):
     teacher = forms.ModelChoiceField(queryset=User.objects.filter(role='teacher', is_active=True))
     school_year = forms.ModelChoiceField(queryset=SchoolYear.objects.order_by('-is_current', '-name'))
+    grade = forms.ModelChoiceField(
+        queryset=GradeLevel.objects.all(), required=False, empty_label='Choose a grade',
+        widget=forms.Select(attrs={'required': True}),
+    )
     subjects = forms.ModelMultipleChoiceField(
         queryset=Subject.objects.filter(is_active=True).select_related('grade_level'),
-        widget=BulkAssignmentCheckboxes,
+        widget=AssignmentCheckboxes,
     )
     sections = forms.ModelMultipleChoiceField(
         queryset=Section.objects.select_related('grade_level'),
-        widget=BulkAssignmentCheckboxes,
+        widget=AssignmentCheckboxes,
     )
 
     def __init__(self, *args, **kwargs):
@@ -412,19 +448,25 @@ class BulkTeacherAssignmentForm(forms.Form):
         self.initial.setdefault('school_year', SchoolYear.objects.filter(is_current=True).first())
         self.fields['teacher'].label_from_instance = lambda user: user.get_full_name() or user.username
         self.fields['subjects'].label_from_instance = lambda subject: f'{subject} ({subject.grade_level})'
-        for name in ('teacher', 'school_year'):
+        for name in ('teacher', 'school_year', 'grade'):
             self.fields[name].widget.attrs['class'] = 'w-full rounded-lg border px-3 py-2'
         for name in ('subjects', 'sections'):
             self.fields[name].widget.attrs['class'] = 'peer h-4 w-4 shrink-0 accent-primary'
 
     def clean(self):
         cleaned = super().clean()
+        subjects = cleaned.get('subjects')
         sections = cleaned.get('sections')
         year = cleaned.get('school_year')
+        grade = cleaned.get('grade')
         if sections is not None and year and sections.exclude(school_year=year).exists():
             self.add_error('sections', 'Select only sections from the selected school year.')
-        teacher, subjects = cleaned.get('teacher'), cleaned.get('subjects')
-        if teacher and subjects is not None and cleaned.get('sections') is not None and year:
+        if subjects is not None and sections is not None:
+            grades = {item.grade_level_id for item in (*subjects, *sections)}
+            if len(grades) > 1 or (grade and grades != {grade.pk}):
+                self.add_error('grade', 'Select subjects and sections from one matching grade.')
+        teacher = cleaned.get('teacher')
+        if teacher and not self.errors:
             occupied = TeacherAssignment.objects.filter(
                 subject__in=subjects, section__in=sections, school_year=year,
             ).exclude(teacher=teacher).select_related('teacher', 'subject', 'section__grade_level')

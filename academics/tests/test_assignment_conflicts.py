@@ -95,6 +95,47 @@ class AssignmentConflictTests(TestCase):
                 teacher=self.other_teacher, subject=self.subject, section=self.section, school_year=self.year,
             )
 
+    def test_single_assignment_rejects_grade_mismatch_and_can_repair_existing_row(self):
+        grade_eight = GradeLevel.objects.create(name='Grade 8', level=8)
+        english = Subject.objects.create(name='English', code='ENG8', grade_level=grade_eight)
+        data = {**self.data, 'subject': english.pk, 'section': self.free_section.pk}
+        response = self.client.post(reverse('academics:assignment_create'), data, HTTP_HX_REQUEST='true')
+        self.assertContains(response, 'Choose a subject that belongs to the section')
+        self.assertEqual(TeacherAssignment.objects.count(), 1)
+
+        legacy = TeacherAssignment.objects.create(
+            teacher=self.other_teacher, subject=english, section=self.free_section, school_year=self.year,
+        )
+        response = self.client.get(reverse('academics:assignment_list'))
+        self.assertContains(response, 'Grade mismatch · subject belongs to Grade 8')
+        edit_url = reverse('academics:assignment_edit', args=[legacy.pk])
+        response = self.client.get(edit_url, HTTP_HX_REQUEST='true')
+        self.assertContains(response, 'ENG8 belongs to Grade 8')
+        self.assertEqual(response.context['form']['grade'].value(), self.section.grade_level_id)
+
+        response = self.client.post(edit_url, {
+            **data, 'subject': self.subject.pk, 'grade': self.section.grade_level_id,
+        })
+        self.assertRedirects(response, reverse('academics:assignment_list'))
+        legacy.refresh_from_db()
+        self.assertEqual(legacy.subject_id, self.subject.pk)
+        self.assertEqual(legacy.section_id, self.free_section.pk)
+
+    def test_bulk_rejects_mixed_grades_without_creating_any_assignments(self):
+        grade_eight = GradeLevel.objects.create(name='Grade 8', level=8)
+        english = Subject.objects.create(name='English', code='ENG8', grade_level=grade_eight)
+        grade_eight_section = Section.objects.create(name='Diamond', grade_level=grade_eight, school_year=self.year)
+        url = reverse('academics:assignment_bulk_create')
+        data = {
+            'teacher': self.teacher.pk, 'school_year': self.year.pk,
+            'subjects': [self.subject.pk, english.pk], 'sections': [self.free_section.pk, grade_eight_section.pk],
+        }
+        for grade in ('', grade_eight.pk):
+            with self.subTest(grade=grade):
+                response = self.client.post(url, {**data, 'grade': grade}, HTTP_HX_REQUEST='true')
+                self.assertContains(response, 'Select subjects and sections from one matching grade.')
+                self.assertEqual(TeacherAssignment.objects.count(), 1)
+
     def test_schedule_creation_conflict_detection_and_display(self):
         english = Subject.objects.create(name='English', code='ENG7', grade_level=self.subject.grade_level)
 

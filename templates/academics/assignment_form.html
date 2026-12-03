@@ -4,28 +4,11 @@
 {% block content %}
 <div class="max-w-3xl">
     <div class="glass-card p-6">
-        <form method="post" class="space-y-4">
+        <form method="post" x-data="teacherAssignmentChoices()" @change="updateChoices()" class="space-y-4">
             {% csrf_token %}
             {% include "academics/partials/assignment_errors.html" %}
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <label for="{{ form.teacher.id_for_label }}" class="block text-sm font-medium mb-1">{{ form.teacher.label }}</label>
-                    {{ form.teacher }}
-                </div>
-                <div>
-                    <label for="{{ form.school_year.id_for_label }}" class="block text-sm font-medium mb-1">{{ form.school_year.label }}</label>
-                    {{ form.school_year }}
-                </div>
-                <div>
-                    <label for="{{ form.subject.id_for_label }}" class="block text-sm font-medium mb-1">{{ form.subject.label }}</label>
-                    {{ form.subject }}
-                </div>
-                <div>
-                    <label for="{{ form.section.id_for_label }}" class="block text-sm font-medium mb-1">{{ form.section.label }}</label>
-                    {{ form.section }}
-                </div>
-            </div>
+            {% include "academics/partials/assignment_choices.html" %}
 
             {% include "academics/partials/assignment_schedule_fields.html" %}
 

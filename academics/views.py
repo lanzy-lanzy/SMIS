@@ -689,7 +689,7 @@ def assignment_list(request):
     view_type = "section" if request.GET.get("view") == "section" else "teacher"
 
     assignments = TeacherAssignment.objects.select_related(
-        "teacher", "subject", "section", "section__grade_level", "school_year",
+        "teacher", "subject__grade_level", "section__grade_level", "school_year",
     ).prefetch_related("schedules").order_by("teacher__last_name", "teacher__first_name", "subject__name", "section__name", "pk")
     sections = Section.objects.select_related("grade_level", "school_year", "adviser")
     if year:
@@ -905,8 +905,7 @@ def assignment_bulk_create(request):
         for slot in TeacherAssignment.objects.filter(subject__is_active=True).select_related("teacher")
     ]
     return render(request, template, {
-        "form": form, "is_modal": is_modal, "grade_levels": GradeLevel.objects.all(),
-        "occupied_slots": occupied_slots,
+        "form": form, "is_modal": is_modal, "occupied_slots": occupied_slots,
     })
 
 

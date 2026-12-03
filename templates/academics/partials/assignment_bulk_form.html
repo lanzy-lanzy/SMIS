@@ -5,7 +5,7 @@
         </div>
         <div class="min-w-0 flex-1">
             <h2 id="bulk-assignment-title" class="text-xl font-bold text-slate-900 dark:text-white">Bulk assign teacher</h2>
-            <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">Choose a teacher, then select the subjects and sections to assign.</p>
+            <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">Assign a teacher to multiple subjects and sections in one grade.</p>
         </div>
         {% if is_modal %}
         <button type="button" onclick="closeModal()" class="app-icon-button shrink-0" aria-label="Close bulk assignment">
@@ -29,17 +29,14 @@
                     <label for="{{ form.school_year.id_for_label }}" class="mb-1.5 block text-sm font-semibold">School year</label>
                     {{ form.school_year }}
                 </div>
-                <div x-cloak>
-                    <label for="bulk-grade-filter" class="mb-1.5 block text-sm font-semibold">Filter by grade</label>
-                    <select id="bulk-grade-filter" data-grade-filter class="w-full rounded-lg border px-3 py-2">
-                        <option value="">All grades</option>
-                        {% for grade in grade_levels %}<option value="{{ grade.pk }}">{{ grade.name }}</option>{% endfor %}
-                    </select>
+                <div>
+                    <label for="{{ form.grade.id_for_label }}" class="mb-1.5 block text-sm font-semibold">Grade</label>
+                    {{ form.grade }}
                 </div>
             </div>
 
             <div>
-                <p class="mb-2 text-sm text-slate-600 dark:text-slate-300">Each selected subject is paired with every selected section.</p>
+                <p class="mb-2 text-sm text-slate-600 dark:text-slate-300">Choose a grade, then select the sections that should receive each selected subject.</p>
                 <div class="grid gap-3 sm:grid-cols-2">
                     {% include "academics/partials/assignment_bulk_choices.html" with field=form.subjects heading="Subjects" %}
                     {% include "academics/partials/assignment_bulk_choices.html" with field=form.sections heading="Sections" %}

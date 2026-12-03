@@ -126,6 +126,33 @@ function modal() {
     };
 }
 
+function matchesAssignmentChoices(choice, grade, year) {
+    return Boolean(grade && year && choice.dataset.grade === grade &&
+        (!choice.dataset.year || choice.dataset.year === year));
+}
+
+function teacherAssignmentChoices() {
+    return {
+        init() {
+            this.updateChoices();
+        },
+        updateChoices() {
+            const { grade, school_year: schoolYear, subject, section } = this.$root.elements;
+            for (const select of [subject, section]) {
+                select.disabled = !grade.value || !schoolYear.value;
+                for (const option of select.options) {
+                    if (!option.value) continue;
+                    option.hidden = option.disabled = !matchesAssignmentChoices(option, grade.value, schoolYear.value);
+                }
+                if (select.selectedOptions[0]?.disabled) select.value = '';
+                select.options[0].textContent = select.disabled
+                    ? 'Choose school year and grade first'
+                    : select === subject ? 'Choose a subject' : 'Choose a section';
+            }
+        },
+    };
+}
+
 function bulkTeacherAssignment() {
     let form;
     let groups;
@@ -164,27 +191,29 @@ function bulkTeacherAssignment() {
             this.update();
         },
         update() {
-            const { teacher, school_year: schoolYear } = form.elements;
+            const { teacher, school_year: schoolYear, grade } = form.elements;
             const year = schoolYear.value;
-            const grade = form.querySelector('[data-grade-filter]').value;
             const [subjects, sections] = groups.map(({ group, choices }) => {
                 choices.forEach(({ row, input }) => {
-                    const wrongYear = input.dataset.year && input.dataset.year !== year;
-                    input.disabled = Boolean(wrongYear);
-                    if (wrongYear) input.checked = false;
-                    row.hidden = input.disabled || Boolean(grade && input.dataset.grade !== grade);
+                    input.disabled = !matchesAssignmentChoices(input, grade.value, year);
+                    if (input.disabled) input.checked = false;
+                    row.hidden = input.disabled;
                 });
                 const selected = choices.filter(choice => choice.input.checked);
                 const visible = choices.filter(choice => !choice.row.hidden);
                 group.querySelector('[data-selected-count]').textContent = `${selected.length} selected`;
-                group.querySelector('[data-no-choices]').hidden = visible.length > 0;
+                const empty = group.querySelector('[data-no-choices]');
+                empty.hidden = visible.length > 0;
+                empty.textContent = grade.value && year
+                    ? `No ${group.dataset.choiceGroup} available.`
+                    : 'Choose a school year and grade first.';
                 const toggle = group.querySelector('[data-toggle-visible]');
                 toggle.hidden = !visible.length;
                 toggle.textContent = visible.every(choice => choice.input.checked) ? 'Clear shown' : 'Select shown';
                 return selected;
             });
 
-            this.hasSelection = Boolean(teacher.value && year && subjects.length && sections.length);
+            this.hasSelection = Boolean(teacher.value && subjects.length && sections.length);
             this.newCount = 0;
             this.alreadyAssigned = [];
             this.conflicts = [];
