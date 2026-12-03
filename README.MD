@@ -106,14 +106,29 @@ uv run python manage.py createsuperuser
 uv run python manage.py seed_data
 ```
 
-To load a DepEd SF1 roster into the database instead, pass one or more legacy `.xls` files:
+#### Import real students from DepEd SF1
 
-```bash
-uv run --with xlrd python manage.py seed_sf1 --dry-run "JADE.xls" "JASPER.xls"
-uv run --with xlrd python manage.py seed_sf1 "JADE.xls" "JASPER.xls"
+Use `seed_sf1` for real student rosters. Set `DATABASE_URL` to the target database before running migrations or importing. If the target is configured as a Django database alias, pass `--database ALIAS` to both `migrate` and `seed_sf1`.
+
+Run from the project folder in PowerShell. This example uses the Grade 7 Jade and Grade 10 Jasper workbooks from Downloads. Replace the paths to use other DepEd SF1 `.xls` files.
+
+```powershell
+$sf1Files = @(
+    "$env:USERPROFILE\Downloads\SF1_2026_Grade-7-Year-I-JADE-1.xls"
+    "$env:USERPROFILE\Downloads\SF1_2026_Grade-10-Year-IV-JASPER-1.xls"
+)
+
+uv run python manage.py migrate
+uv run --with xlrd python manage.py seed_sf1 --dry-run @sf1Files
 ```
 
-Run migrations on the target database first. Set `DATABASE_URL` for a different default database, or pass `--database ALIAS` for a Django database alias. The import matches learners by LRN, fills missing placements, and rolls back the whole batch if an existing learner has a conflicting name or placement. SF1 supplies roster data and does not contain subject marks.
+Review the dry-run counts, then import the rosters:
+
+```powershell
+uv run --with xlrd python manage.py seed_sf1 @sf1Files
+```
+
+The import matches learners by LRN, fills missing placements, and rolls back the batch if an existing learner has a conflicting name or placement. SF1 contains roster and placement data only.
 
 ### 11. Run development server
 
