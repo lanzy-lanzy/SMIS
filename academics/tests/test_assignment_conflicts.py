@@ -101,18 +101,45 @@ class AssignmentConflictTests(TestCase):
             'slot_day': ['Mon'], 'slot_start': ['08:00'], 'slot_end': ['09:00'], 'slot_room': ['Room 101'],
         }
         response = self.client.post(url, {**data, 'sections': [self.section.pk, self.free_section.pk]}, HTTP_HX_REQUEST='true')
-        self.assertContains(response, 'A class schedule can be added when creating one assignment.')
+        self.assertContains(response, 'Choose which assignment each class schedule belongs to.')
         self.assertEqual(TeacherAssignment.objects.count(), 1)
 
         response = self.client.post(url, {**data, 'slot_end': ['07:00']}, HTTP_HX_REQUEST='true')
         self.assertContains(response, 'End time must be later than start time.')
-        self.assertContains(response, 'value="07:00"')
+        self.assertContains(response, '"end": "07:00"')
         self.assertEqual(TeacherAssignment.objects.count(), 1)
 
         response = self.client.post(url, data, HTTP_HX_REQUEST='true')
         self.assertIn('close-modal', json.loads(response['HX-Trigger']))
         assignment = TeacherAssignment.objects.get(section=self.free_section)
         self.assertEqual(assignment.schedules.get().room, 'Room 101')
+
+    def test_batch_schedules_each_subject_and_rolls_back_if_they_overlap(self):
+        english = Subject.objects.create(name='English', code='ENG7', grade_level=self.subject.grade_level)
+        url = reverse('academics:assignment_create')
+        data = {
+            'teacher': self.teacher.pk, 'school_year': self.year.pk,
+            'subjects': [self.subject.pk, english.pk], 'sections': [self.free_section.pk],
+        }
+        drafts = {
+            f'{self.subject.pk}:{self.free_section.pk}': [
+                {'day': 'Mon', 'start': '08:00', 'end': '09:00', 'room': 'Room 101'},
+            ],
+            f'{english.pk}:{self.free_section.pk}': [
+                {'day': 'Mon', 'start': '08:30', 'end': '09:30', 'room': 'Room 102'},
+            ],
+        }
+        response = self.client.post(url, {**data, 'schedule_drafts': json.dumps(drafts)}, HTTP_HX_REQUEST='true')
+        self.assertContains(response, 'Teacher schedule conflict on Monday')
+        self.assertEqual(response.context['schedule_drafts'], drafts)
+        self.assertFalse(TeacherAssignment.objects.filter(section=self.free_section).exists())
+
+        drafts[f'{english.pk}:{self.free_section.pk}'][0].update(start='09:00', end='10:00')
+        response = self.client.post(url, {**data, 'schedule_drafts': json.dumps(drafts)}, HTTP_HX_REQUEST='true')
+        self.assertIn('close-modal', json.loads(response['HX-Trigger']))
+        assignments = TeacherAssignment.objects.filter(section=self.free_section)
+        self.assertEqual(assignments.get(subject=self.subject).schedules.get().room, 'Room 101')
+        self.assertEqual(assignments.get(subject=english).schedules.get().room, 'Room 102')
 
     def test_database_rejects_duplicate_slots(self):
         with self.assertRaises(IntegrityError), transaction.atomic():

@@ -852,23 +852,45 @@ def assignment_bulk_create(request):
     return _assignment_create_choices(request)
 
 
-def _save_assignment_choices(form, schedule_form):
+def _assignment_schedule_drafts(post):
+    fields = ("day", "start", "end", "room")
+    if "schedule_drafts" in post:
+        drafts = json.loads(post["schedule_drafts"])
+        if not isinstance(drafts, dict) or any(
+            not isinstance(slots, list) or any(
+                not isinstance(slot, dict) or any(not isinstance(slot.get(field), str) for field in fields)
+                for slot in slots
+            ) for slots in drafts.values()
+        ):
+            raise ValueError("Invalid schedule data. Please re-enter the class schedule.")
+        return {pair: [slot for slot in slots if any(slot[field].strip() for field in fields)]
+                for pair, slots in drafts.items()}
+
+    # Accept schedule rows posted by the previous single-assignment modal.
+    columns = {field: post.getlist(f"slot_{field}") for field in fields}
+    if not any(value.strip() for column in columns.values() for value in column):
+        return {}
+    subjects, sections = post.getlist("subjects"), post.getlist("sections")
+    if len(subjects) != 1 or len(sections) != 1:
+        raise ValueError("Choose which assignment each class schedule belongs to.")
+    slots = [
+        {field: column[index] if index < len(column) else "" for field, column in columns.items()}
+        for index in range(max(map(len, columns.values())))
+    ]
+    return {f"{subjects[0]}:{sections[0]}": slots}
+
+
+def _save_assignment_choices(form, drafts):
     data = form.cleaned_data
     teacher = data["teacher"]
-    if schedule_form is not None:
-        if len(data["subjects"]) != 1 or len(data["sections"]) != 1:
-            form.add_error(None, "A class schedule can be added when creating one assignment.")
-            return 0, 0
-        if _save_assignment(schedule_form):
-            return 1, 0
-        for errors in schedule_form.errors.values():
-            for error in errors:
-                form.add_error(None, error)
+    pairs = {f"{subject.pk}:{section.pk}": (subject, section)
+             for subject, section in product(data["subjects"], data["sections"])}
+    if any(slots and pair not in pairs for pair, slots in drafts.items()):
+        form.add_error(None, "Select the subject and section for each class schedule.")
         return 0, 0
-
     created_count = 0
     skipped_count = 0
-    for subject, section in product(data["subjects"], data["sections"]):
+    for pair, (subject, section) in pairs.items():
         assignment, created = TeacherAssignment.objects.get_or_create(
             subject=subject, section=section, school_year=data["school_year"],
             defaults={"teacher": teacher},
@@ -878,6 +900,20 @@ def _save_assignment_choices(form, schedule_form):
             form.add_assignment_conflict(assignment)
             transaction.set_rollback(True)
             return 0, 0
+        slots = drafts.get(pair)
+        if created and slots:
+            schedule_data = form.data.copy()
+            schedule_data["subject"] = subject.pk
+            schedule_data["section"] = section.pk
+            for field in ("day", "start", "end", "room"):
+                schedule_data.setlist(f"slot_{field}", [slot[field] for slot in slots])
+            schedule_form = TeacherAssignmentForm(schedule_data, instance=assignment)
+            if not _save_assignment(schedule_form):
+                for errors in schedule_form.errors.values():
+                    for error in errors:
+                        form.add_error(None, f"{subject.code} · {section.name}: {error}")
+                transaction.set_rollback(True)
+                return 0, 0
         created_count += int(created)
         skipped_count += int(not created)
     return created_count, skipped_count
@@ -886,19 +922,18 @@ def _save_assignment_choices(form, schedule_form):
 def _assignment_create_choices(request):
     form = BulkTeacherAssignmentForm(request.POST if request.method == "POST" else None)
     is_modal = bool(request.headers.get("HX-Request"))
-    schedule_form = None
-    if request.method == "POST" and any(
-        value.strip() for field in ("slot_day", "slot_start", "slot_end", "slot_room")
-        for value in request.POST.getlist(field)
-    ):
-        schedule_data = request.POST.copy()
-        schedule_data["subject"] = request.POST.get("subjects", "")
-        schedule_data["section"] = request.POST.get("sections", "")
-        schedule_form = TeacherAssignmentForm(schedule_data)
+    drafts = {}
+    if request.method == "POST":
+        try:
+            drafts = _assignment_schedule_drafts(request.POST)
+        except json.JSONDecodeError:
+            form.add_error(None, "Invalid schedule data. Please re-enter the class schedule.")
+        except ValueError as error:
+            form.add_error(None, str(error))
     if request.method == "POST" and form.is_valid():
         teacher = form.cleaned_data["teacher"]
         with transaction.atomic():
-            created_count, skipped_count = _save_assignment_choices(form, schedule_form)
+            created_count, skipped_count = _save_assignment_choices(form, drafts)
             if created_count:
                 teacher_name = teacher.get_full_name() or teacher.username
                 AuditLog.objects.create(
@@ -931,7 +966,7 @@ def _assignment_create_choices(request):
         for slot in TeacherAssignment.objects.filter(subject__is_active=True).select_related("teacher")
     ]
     return render(request, template, {
-        "form": form, "is_modal": is_modal, "occupied_slots": occupied_slots, "schedule_form": schedule_form,
+        "form": form, "is_modal": is_modal, "occupied_slots": occupied_slots, "schedule_drafts": drafts,
     })
 
 

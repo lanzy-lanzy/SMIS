@@ -15,9 +15,11 @@
     </header>
 
     {{ occupied_slots|json_script:"bulk-assignment-slots" }}
-    <form method="post" aria-labelledby="bulk-assignment-title" @change="update()"
+    {{ schedule_drafts|json_script:"assignment-schedule-drafts" }}
+    <form method="post" aria-labelledby="bulk-assignment-title" @change="update()" @submit.capture="prepareSchedules()"
           {% if is_modal %}hx-post="{{ request.path }}" hx-target="#modal-content" hx-swap="innerHTML" hx-disabled-elt="find [type=submit]"{% endif %}>
         {% csrf_token %}
+        <input type="hidden" name="schedule_drafts" value="{}">
         <div class="space-y-5 px-5 py-5 sm:px-7">
             {% include "academics/partials/assignment_errors.html" %}
             <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -43,9 +45,16 @@
                 </div>
             </div>
 
-            <fieldset disabled :disabled="!canSchedule" class="min-w-0" aria-label="Optional class schedule">
-                {% include 'academics/partials/assignment_schedule_fields.html' with form=schedule_form schedule_requires_single=True %}
-            </fieldset>
+            <div @change.stop class="space-y-2">
+                <p x-show="!newCount" class="text-sm text-slate-600 dark:text-slate-300">Class schedules are optional. Select a teacher, subject, and section to schedule a new assignment.</p>
+                <div x-cloak x-show="newCount">
+                    <label for="schedule-assignment" class="mb-1 block text-sm font-semibold">Schedule for</label>
+                    <select id="schedule-assignment" data-schedule-target @change="chooseSchedule($event.target.value)" class="w-full rounded-lg border px-3 py-2"></select>
+                </div>
+                <div x-cloak x-show="newCount">
+                    {% include 'academics/partials/assignment_schedule_fields.html' with form=None batch_schedule=True %}
+                </div>
+            </div>
 
             <section x-cloak aria-labelledby="bulk-preview-title" class="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800">
                 <h3 id="bulk-preview-title" class="text-sm font-semibold">Assignment preview</h3>

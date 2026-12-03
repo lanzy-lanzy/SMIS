@@ -153,10 +153,64 @@ function teacherAssignmentChoices() {
     };
 }
 
+function assignmentScheduleBuilder(builder) {
+    const dayOrder = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const rows = builder.querySelector('[data-slot-rows]');
+    const template = builder.querySelector('[data-slot-template]');
+    const empty = builder.querySelector('[data-empty-hint]');
+    const fields = ['day', 'start', 'end', 'room'];
+    const input = (row, field) => row.querySelector(`[data-slot-field="${field}"]`);
+    const read = () => Array.from(rows.children, row => Object.fromEntries(
+        fields.map(field => [field, input(row, field).value]),
+    ));
+    const sync = () => empty.classList.toggle('hidden', rows.children.length > 0);
+    function add(slot) {
+        const fragment = template.content.cloneNode(true);
+        for (const field of fields) input(fragment, field).value = slot[field] || '';
+        rows.appendChild(fragment);
+        sync();
+    }
+    if (!builder.dataset.initialized) {
+        builder.dataset.initialized = '1';
+        builder.querySelector('[data-add-slot]').addEventListener('click', () => {
+            const slots = read();
+            const day = dayOrder.find(option => !slots.some(slot => slot.day === option)) || 'Mon';
+            add({ ...slots.at(-1), day });
+        });
+        builder.querySelector('[data-fill-weekdays]').addEventListener('click', () => {
+            const slots = read();
+            const first = slots[0] || { start: '08:00', end: '09:00' };
+            for (const day of dayOrder.slice(0, 5)) {
+                if (!slots.some(slot => slot.day === day)) add({ ...first, day });
+            }
+        });
+        rows.addEventListener('click', event => {
+            const remove = event.target.closest('[data-remove-slot]');
+            if (remove) {
+                remove.closest('[data-slot-row]').remove();
+                sync();
+            }
+        });
+    }
+    return {
+        read,
+        load(slots) {
+            rows.replaceChildren();
+            slots.forEach(add);
+            sync();
+        },
+    };
+}
+
 function bulkTeacherAssignment() {
     let form;
     let groups;
     let occupied;
+    let schedule;
+    let drafts;
+    let target;
+    let currentPair = '';
+    let scheduleContext;
     return {
         hasSelection: false,
         newCount: 0,
@@ -165,15 +219,15 @@ function bulkTeacherAssignment() {
         get canSubmit() {
             return this.hasSelection && this.newCount > 0 && !this.conflicts.length;
         },
-        get canSchedule() {
-            return this.canSubmit && this.newCount === 1 && !this.alreadyAssigned.length;
-        },
         get buttonLabel() {
             if (!this.newCount) return 'Create assignments';
             return `Create ${this.newCount} ${this.newCount === 1 ? 'assignment' : 'assignments'}`;
         },
         init() {
             form = this.$root.querySelector('form');
+            schedule = assignmentScheduleBuilder(form.querySelector('[data-schedule-builder]'));
+            target = form.querySelector('[data-schedule-target]');
+            drafts = new Map(Object.entries(JSON.parse(this.$root.querySelector('#assignment-schedule-drafts').textContent)));
             const slots = JSON.parse(this.$root.querySelector('#bulk-assignment-slots').textContent);
             occupied = new Map(slots.map(([year, subject, section, teacher, name]) => [
                 `${year}/${subject}/${section}`, { teacher: String(teacher), name },
@@ -186,6 +240,17 @@ function bulkTeacherAssignment() {
             }));
             this.update();
         },
+        chooseSchedule(pair) {
+            if (pair === currentPair) return;
+            if (currentPair) drafts.set(currentPair, schedule.read());
+            currentPair = pair;
+            schedule.load(drafts.get(pair) || []);
+        },
+        prepareSchedules() {
+            if (currentPair) drafts.set(currentPair, schedule.read());
+            const selected = Array.from(target.options, option => [option.value, drafts.get(option.value) || []]);
+            form.elements.schedule_drafts.value = JSON.stringify(Object.fromEntries(selected));
+        },
         toggleVisible(event) {
             const group = event.currentTarget.closest('[data-choice-group]');
             const visible = groups.find(item => item.group === group).choices.filter(choice => !choice.row.hidden);
@@ -196,6 +261,13 @@ function bulkTeacherAssignment() {
         update() {
             const { teacher, school_year: schoolYear, grade } = form.elements;
             const year = schoolYear.value;
+            const context = `${teacher.value}/${year}`;
+            if (scheduleContext !== undefined && context !== scheduleContext) {
+                drafts.clear();
+                currentPair = '';
+                schedule.load([]);
+            }
+            scheduleContext = context;
             const [subjects, sections] = groups.map(({ group, choices }) => {
                 choices.forEach(({ row, input }) => {
                     input.disabled = !matchesAssignmentChoices(input, grade.value, year);
@@ -220,18 +292,24 @@ function bulkTeacherAssignment() {
             this.newCount = 0;
             this.alreadyAssigned = [];
             this.conflicts = [];
-            if (!this.hasSelection) return;
-
-            for (const subject of subjects) {
-                for (const section of sections) {
-                    const key = `${year}/${subject.input.value}/${section.input.value}`;
-                    const existing = occupied.get(key);
-                    const label = `${subject.label} · ${section.label}`;
-                    if (!existing) this.newCount++;
-                    else if (existing.teacher === teacher.value) this.alreadyAssigned.push({ key, label });
-                    else this.conflicts.push({ key, label: `${label} — ${existing.name}` });
+            const options = [];
+            if (this.hasSelection) {
+                for (const subject of subjects) {
+                    for (const section of sections) {
+                        const pair = `${subject.input.value}:${section.input.value}`;
+                        const key = `${year}/${subject.input.value}/${section.input.value}`;
+                        const existing = occupied.get(key);
+                        const label = `${subject.label} · ${section.label}`;
+                        if (!existing) options.push(new Option(label, pair));
+                        else if (existing.teacher === teacher.value) this.alreadyAssigned.push({ key, label });
+                        else this.conflicts.push({ key, label: `${label} — ${existing.name}` });
+                    }
                 }
             }
+            this.newCount = options.length;
+            target.replaceChildren(...options);
+            if (options.some(option => option.value === currentPair)) target.value = currentPair;
+            else this.chooseSchedule(target.value);
         },
     };
 }
