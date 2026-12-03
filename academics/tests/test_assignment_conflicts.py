@@ -71,7 +71,7 @@ class AssignmentConflictTests(TestCase):
         self.assertTrue(TeacherAssignment.objects.filter(section=self.free_section, teacher=self.other_teacher).exists())
 
     def test_bulk_skips_existing_assignments_for_the_selected_teacher(self):
-        url = reverse('academics:assignment_bulk_create')
+        url = reverse('academics:assignment_create')
         data = {
             'teacher': self.teacher.pk, 'school_year': self.year.pk,
             'subjects': [self.subject.pk], 'sections': [self.section.pk, self.free_section.pk],
@@ -88,6 +88,30 @@ class AssignmentConflictTests(TestCase):
         self.assertContains(response, 'This teacher already has all the selected assignments.')
         self.assertEqual(TeacherAssignment.objects.count(), 2)
         self.assertEqual(AuditLog.objects.filter(model_name='TeacherAssignment').count(), 1)
+
+    def test_unified_create_accepts_a_schedule_for_one_assignment(self):
+        url = reverse('academics:assignment_create')
+        response = self.client.get(url, HTTP_HX_REQUEST='true')
+        self.assertContains(response, 'Assign Teacher')
+        self.assertContains(response, 'Add a class schedule (optional)')
+        data = {
+            'teacher': self.teacher.pk, 'school_year': self.year.pk, 'grade': self.subject.grade_level_id,
+            'subjects': [self.subject.pk], 'sections': [self.free_section.pk],
+            'slot_day': ['Mon'], 'slot_start': ['08:00'], 'slot_end': ['09:00'], 'slot_room': ['Room 101'],
+        }
+        response = self.client.post(url, {**data, 'sections': [self.section.pk, self.free_section.pk]}, HTTP_HX_REQUEST='true')
+        self.assertContains(response, 'A class schedule can be added when creating one assignment.')
+        self.assertEqual(TeacherAssignment.objects.count(), 1)
+
+        response = self.client.post(url, {**data, 'slot_end': ['07:00']}, HTTP_HX_REQUEST='true')
+        self.assertContains(response, 'End time must be later than start time.')
+        self.assertContains(response, 'value="07:00"')
+        self.assertEqual(TeacherAssignment.objects.count(), 1)
+
+        response = self.client.post(url, data, HTTP_HX_REQUEST='true')
+        self.assertIn('close-modal', json.loads(response['HX-Trigger']))
+        assignment = TeacherAssignment.objects.get(section=self.free_section)
+        self.assertEqual(assignment.schedules.get().room, 'Room 101')
 
     def test_database_rejects_duplicate_slots(self):
         with self.assertRaises(IntegrityError), transaction.atomic():

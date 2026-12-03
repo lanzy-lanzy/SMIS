@@ -4,11 +4,11 @@
             <svg aria-hidden="true" class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>
         </div>
         <div class="min-w-0 flex-1">
-            <h2 id="bulk-assignment-title" class="text-xl font-bold text-slate-900 dark:text-white">Bulk assign teacher</h2>
-            <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">Assign a teacher to multiple subjects and sections in one grade.</p>
+            <h2 id="bulk-assignment-title" class="text-xl font-bold text-slate-900 dark:text-white">Assign Teacher</h2>
+            <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">Choose subjects and sections for one teacher in the selected grade.</p>
         </div>
         {% if is_modal %}
-        <button type="button" onclick="closeModal()" class="app-icon-button shrink-0" aria-label="Close bulk assignment">
+        <button type="button" onclick="closeModal()" class="app-icon-button shrink-0" aria-label="Close teacher assignment">
             <svg aria-hidden="true" class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m6 6 12 12M18 6 6 18"/></svg>
         </button>
         {% endif %}
@@ -66,6 +66,13 @@
                     </ul>
                 </div>
             </section>
+
+            <details x-cloak x-show="canSchedule" class="rounded-xl border border-slate-200 p-3 dark:border-slate-700" {% if schedule_form %}open{% endif %}>
+                <summary class="cursor-pointer text-sm font-semibold">Add a class schedule (optional)</summary>
+                <fieldset :disabled="!canSchedule" class="mt-3 min-w-0">
+                    {% include 'academics/partials/assignment_schedule_fields.html' with form=schedule_form %}
+                </fieldset>
+            </details>
         </div>
 
         <footer class="sticky bottom-0 z-10 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-white px-5 py-4 dark:border-slate-700 dark:bg-slate-900 sm:px-7">

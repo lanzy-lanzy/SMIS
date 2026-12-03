@@ -165,6 +165,9 @@ function bulkTeacherAssignment() {
         get canSubmit() {
             return this.hasSelection && this.newCount > 0 && !this.conflicts.length;
         },
+        get canSchedule() {
+            return this.canSubmit && this.newCount === 1 && !this.alreadyAssigned.length;
+        },
         get buttonLabel() {
             if (!this.newCount) return 'Create assignments';
             return `Create ${this.newCount} ${this.newCount === 1 ? 'assignment' : 'assignments'}`;

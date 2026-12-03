@@ -776,38 +776,36 @@ def _save_assignment(form):
 
 @admin_required
 def assignment_create(request):
-    if request.method == "POST":
-        form = TeacherAssignmentForm(request.POST)
-        assignment = _save_assignment(form)
-        if assignment:
-            AuditLog.objects.create(
-                user=request.user,
-                action="create",
-                model_name="TeacherAssignment",
-                object_id=str(assignment.id),
-                description=f"Created assignment for {assignment.teacher.get_full_name()}",
+    if request.method != "POST" or not {"subject", "section"} <= request.POST.keys():
+        return _assignment_create_choices(request)
+
+    form = TeacherAssignmentForm(request.POST)
+    assignment = _save_assignment(form)
+    if assignment:
+        AuditLog.objects.create(
+            user=request.user,
+            action="create",
+            model_name="TeacherAssignment",
+            object_id=str(assignment.id),
+            description=f"Created assignment for {assignment.teacher.get_full_name()}",
+        )
+        messages.success(request, f"Assignment created for {assignment.teacher.get_full_name()}.")
+        if request.headers.get("HX-Request"):
+            return HttpResponse(
+                '<script>closeModal(); htmx.trigger("#assignment-table", "refresh");</script>',
+                headers={"HX-Trigger": "closeModal,refreshTable"},
             )
-            messages.success(
-                request, f"Assignment created for {assignment.teacher.get_full_name()}."
-            )
-            if request.headers.get("HX-Request"):
-                return HttpResponse(
-                    '<script>closeModal(); htmx.trigger("#assignment-table", "refresh");</script>',
-                    headers={"HX-Trigger": "closeModal,refreshTable"},
-                )
-            return redirect("academics:assignment_list")
-    else:
-        form = TeacherAssignmentForm()
+        return redirect("academics:assignment_list")
     if request.headers.get("HX-Request"):
         return render(
             request,
             "academics/partials/assignment_form.html",
-            {"form": form, "title": "Add Teacher Assignment"},
+            {"form": form, "title": "Assign Teacher"},
         )
     return render(
         request,
         "academics/assignment_form.html",
-        {"form": form, "title": "Add Teacher Assignment"},
+        {"form": form, "title": "Assign Teacher"},
     )
 
 
@@ -851,33 +849,63 @@ def assignment_edit(request, pk):
 
 @admin_required
 def assignment_bulk_create(request):
+    return _assignment_create_choices(request)
+
+
+def _save_assignment_choices(form, schedule_form):
+    data = form.cleaned_data
+    teacher = data["teacher"]
+    if schedule_form is not None:
+        if len(data["subjects"]) != 1 or len(data["sections"]) != 1:
+            form.add_error(None, "A class schedule can be added when creating one assignment.")
+            return 0, 0
+        if _save_assignment(schedule_form):
+            return 1, 0
+        for errors in schedule_form.errors.values():
+            for error in errors:
+                form.add_error(None, error)
+        return 0, 0
+
+    created_count = 0
+    skipped_count = 0
+    for subject, section in product(data["subjects"], data["sections"]):
+        assignment, created = TeacherAssignment.objects.get_or_create(
+            subject=subject, section=section, school_year=data["school_year"],
+            defaults={"teacher": teacher},
+        )
+        if assignment.teacher_id != teacher.pk:
+            # A different teacher claimed the slot after validation.
+            form.add_assignment_conflict(assignment)
+            transaction.set_rollback(True)
+            return 0, 0
+        created_count += int(created)
+        skipped_count += int(not created)
+    return created_count, skipped_count
+
+
+def _assignment_create_choices(request):
     form = BulkTeacherAssignmentForm(request.POST if request.method == "POST" else None)
     is_modal = bool(request.headers.get("HX-Request"))
+    schedule_form = None
+    if request.method == "POST" and any(
+        value.strip() for field in ("slot_day", "slot_start", "slot_end", "slot_room")
+        for value in request.POST.getlist(field)
+    ):
+        schedule_data = request.POST.copy()
+        schedule_data["subject"] = request.POST.get("subjects", "")
+        schedule_data["section"] = request.POST.get("sections", "")
+        schedule_form = TeacherAssignmentForm(schedule_data)
     if request.method == "POST" and form.is_valid():
-        data = form.cleaned_data
-        teacher = data["teacher"]
-        created_count = 0
-        skipped_count = 0
+        teacher = form.cleaned_data["teacher"]
         with transaction.atomic():
-            for subject, section in product(data["subjects"], data["sections"]):
-                assignment, created = TeacherAssignment.objects.get_or_create(
-                    subject=subject, section=section, school_year=data["school_year"],
-                    defaults={"teacher": teacher},
-                )
-                if assignment.teacher_id != teacher.pk:
-                    # A different teacher claimed the slot after validation.
-                    form.add_assignment_conflict(assignment)
-                    transaction.set_rollback(True)
-                    break
-                created_count += int(created)
-                skipped_count += int(not created)
-            if not form.errors and created_count:
+            created_count, skipped_count = _save_assignment_choices(form, schedule_form)
+            if created_count:
                 teacher_name = teacher.get_full_name() or teacher.username
                 AuditLog.objects.create(
                     user=request.user,
                     action="create",
                     model_name="TeacherAssignment",
-                    description=f"Bulk assigned {created_count} subject-section combinations to {teacher_name}",
+                    description=f"Assigned {created_count} subject-section combinations to {teacher_name}",
                 )
         if not form.errors:
             if not created_count:
@@ -903,7 +931,7 @@ def assignment_bulk_create(request):
         for slot in TeacherAssignment.objects.filter(subject__is_active=True).select_related("teacher")
     ]
     return render(request, template, {
-        "form": form, "is_modal": is_modal, "occupied_slots": occupied_slots,
+        "form": form, "is_modal": is_modal, "occupied_slots": occupied_slots, "schedule_form": schedule_form,
     })
 
 
