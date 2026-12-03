@@ -195,7 +195,8 @@ class Form137PrintViewTests(Python314ContextCopyMixin, TestCase):
         self.assertContains(response, 'Page 2 of 2')
         self.assertContains(response, 'SCHOLASTIC RECORD (CONTINUATION)')
         self.assertContains(response, 'deped-logo.png')
-        self.assertContains(response, 'psyu-logo.png')
+        self.assertContains(response, 'sf10-deped-wordmark.jpg')
+        self.assertNotContains(response, 'psyu-logo.png')
         self.assertContains(response, 'DELA CRUZ')
         self.assertContains(response, '<strong>9</strong>')
 
