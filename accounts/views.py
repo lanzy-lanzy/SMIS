@@ -69,12 +69,9 @@ def user_list(request):
         'teachers': users.filter(role='teacher', is_active=True).count(),
     }
 
-    if query:
+    for term in query.split():
         users = users.filter(
-            Q(username__icontains=query)
-            | Q(first_name__icontains=query)
-            | Q(last_name__icontains=query)
-            | Q(email__icontains=query)
+            Q(username__icontains=term) | Q(first_name__icontains=term) | Q(last_name__icontains=term)
         )
 
     if role_filter:

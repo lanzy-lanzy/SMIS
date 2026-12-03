@@ -709,11 +709,9 @@ def assignment_list(request):
     subjects, subject_filter, subject_ids = subject_name_filter(subjects, subject_filter)
     if subject_ids:
         assignments = assignments.filter(subject_id__in=subject_ids)
-    if query:
+    for term in query.split():
         assignments = assignments.filter(
-            Q(teacher__first_name__icontains=query)
-            | Q(teacher__last_name__icontains=query)
-            | Q(teacher__email__icontains=query)
+            Q(teacher__first_name__icontains=term) | Q(teacher__last_name__icontains=term)
         )
 
     if query or subject_filter:

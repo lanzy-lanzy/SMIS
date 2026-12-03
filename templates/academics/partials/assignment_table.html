@@ -18,10 +18,7 @@
                     <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white text-xs font-bold">
                         {{ a.teacher.first_name|first }}{{ a.teacher.last_name|first }}
                     </div>
-                    <div>
-                        <div class="font-medium">{{ a.teacher.get_full_name }}</div>
-                        <div class="text-xs text-gray-500">{{ a.teacher.email }}</div>
-                    </div>
+                    <span class="font-medium">{{ a.teacher.get_full_name|default:a.teacher.username }}</span>
                 </div>
             </td>
             <td class="px-4 py-3">
