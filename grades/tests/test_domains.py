@@ -2,7 +2,11 @@
 
 import datetime
 from decimal import Decimal
+from importlib import import_module
+from types import SimpleNamespace
 
+from django.apps import apps
+from django.db import connection
 from django.template.context import BaseContext
 from django.test import TestCase
 from django.urls import reverse
@@ -347,6 +351,28 @@ class BulkSubmissionApprovalTests(Python314ContextCopyMixin, GradeDomainTestCase
 
 
 class GradeSaveDomainTests(GradeDomainTestCase):
+    def test_renamed_values_education_keeps_assignment_and_encoded_grade(self):
+        self.subject.name = 'Edukasyon sa Pagpapakatao'
+        self.subject.save(update_fields=['name'])
+        url = reverse('grades:grade_save', args=[self.assignment.pk])
+        self.client.post(url, self._post_data())
+        original_grade = self._grade()
+
+        migration = import_module('academics.migrations.0011_rename_values_education')
+        migration.rename_values_education(apps, SimpleNamespace(connection=connection))
+        self.assignment.refresh_from_db()
+        self.assertEqual(self.assignment.subject.name, 'GRMC/Values Education')
+        self.assertEqual(self.assignment.subject_id, self.subject.pk)
+        self.assertEqual(self.assignment.subject.code, self.subject.code)
+        self.assertEqual(self._grade().quarter_grade, original_grade.quarter_grade)
+
+        scores = self._post_data()
+        scores[f'student_{self.student.pk}_written_affective_1'] = '9'
+        self.client.post(url, scores)
+        updated_grade = self._grade()
+        self.assertEqual(updated_grade.pk, original_grade.pk)
+        self.assertEqual(updated_grade.written_work_affective_1, Decimal('9'))
+
     def test_domain_scores_round_trip_and_compute_initial_grade(self):
         response = self.client.post(
             reverse('grades:grade_save', args=[self.assignment.pk]), self._post_data(),
@@ -605,6 +631,7 @@ class SubjectIsEspTests(TestCase):
             ('Edukasyon sa Pagpapakatao', 'EsP', True),
             ('Values Education', 'VE7', True),
             ('GMRC / Values Education', 'GMRC', True),
+            ('GRMC/Values Education', 'EsP7', True),
             ('Edukasyon sa Pagpapakatao', 'ESP7', True),
             ('Values Ed', 'EsP', True),  # matched by code alone
             ('Mathematics', 'MATH7', False),

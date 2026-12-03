@@ -256,7 +256,7 @@ class Form137PrintViewTests(Python314ContextCopyMixin, TestCase):
         row = next(row for row in preview.context['front_blocks'][0]['subject_rows'] if row['display_name'] == 'English')
         self.assertEqual(row['q1'], 87)
 
-    def test_print_view_uses_three_terms_and_gmrc_label(self):
+    def test_print_view_uses_three_terms_and_values_education_label(self):
         esp = Subject.objects.create(name='ESP', code='ESP7', grade_level=self.gl7)
         Grade.objects.create(
             student=self.student, subject=esp, grading_period=self.period1,
@@ -276,9 +276,9 @@ class Form137PrintViewTests(Python314ContextCopyMixin, TestCase):
         self.assertContains(response, '<i>Music and Arts</i>')
         self.assertContains(response, '<i>Physical Education and Health</i>')
         rows = response.context['front_blocks'][0]['subject_rows']
-        gmrc = [row for row in rows if row['display_name'] == 'GMRC/Values Education']
-        self.assertEqual(len(gmrc), 1)
-        self.assertEqual(gmrc[0]['q1'], Decimal('91'))
+        values_rows = [row for row in rows if row['display_name'] == 'GRMC/Values Education']
+        self.assertEqual(len(values_rows), 1)
+        self.assertEqual(values_rows[0]['q1'], Decimal('91'))
         self.assertNotContains(response, '>ESP<')
         self.assertContains(response, '2024-2025')
         self.assertContains(response, '2025-2026')

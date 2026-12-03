@@ -10,6 +10,7 @@ independently of the HTTP request/response cycle.
 from decimal import Decimal
 from types import SimpleNamespace
 
+from academics.models import VALUES_EDUCATION_NAME
 from grades.models import Grade
 from grades.mapeh import MAPEH_COMPONENTS, is_mapeh_subject, mapeh_component, merge_mapeh_grades
 
@@ -24,7 +25,7 @@ JHS_SUBJECT_ORDER = [
     "Mathematics",
     "Science",
     "Araling Panlipunan",
-    "Edukasyon sa Pagpapakatao",
+    VALUES_EDUCATION_NAME,
     "Technology and Livelihood Education",
     "MAPEH",            # composite parent row
     "Music",            # MAPEH sub-row
@@ -39,14 +40,10 @@ LEGACY_MAPEH_COMPONENTS = {
 MAPEH_SUBS = {"Music", "Arts", "Physical Education", "Health"}
 MAPEH_COMPONENT_LABELS = [label for _, label, _ in MAPEH_COMPONENTS]
 
-VALUES_EDUCATION_ALIASES = {
-    "esp", "edukasyon sa pagpapakatao", "values education", "gmrc", "gmrc/values education",
-}
 SF10_TERMS = (1, 2, 3)
 
 FORM137_SUBJECT_LABELS = {
     "Araling Panlipunan": "Araling Panlipunan (AP)",
-    "Edukasyon sa Pagpapakatao": "GMRC/Values Education",
     "Technology and Livelihood Education": "Technology and Livelihood Education (TLE)",
 }
 
@@ -56,7 +53,7 @@ BLANK_FORM137_SUBJECTS = [
     "Mathematics",
     "Science",
     "Araling Panlipunan (AP)",
-    "GMRC/Values Education",
+    VALUES_EDUCATION_NAME,
     "Technology and Livelihood Education (TLE)",
     "MAPEH",
     *MAPEH_COMPONENT_LABELS,
@@ -335,7 +332,6 @@ def build_grade_blocks(student) -> list:
             }
 
         subject_name = grade.subject.name
-        subject_key = " ".join(subject_name.lower().split())
         period_order = grade.grading_period.order
         bucket = raw_blocks[key]
         combined_mapeh = is_mapeh_subject(subject_name)
@@ -345,8 +341,8 @@ def build_grade_blocks(student) -> list:
         else:
             if combined_mapeh:
                 subject_name = "MAPEH"
-            elif subject_key.replace(" / ", "/") in VALUES_EDUCATION_ALIASES:
-                subject_name = "Edukasyon sa Pagpapakatao"
+            elif grade.subject.is_esp:
+                subject_name = VALUES_EDUCATION_NAME
             period_grades = bucket["subjects"].setdefault(subject_name, {})
             mark_key = period_order
         existing = period_grades.get(mark_key)

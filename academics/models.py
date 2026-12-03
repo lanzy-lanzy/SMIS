@@ -2,6 +2,9 @@ from django.db import models
 from accounts.models import User
 
 
+VALUES_EDUCATION_NAME = 'GRMC/Values Education'
+
+
 class SchoolProfile(models.Model):
     DEFAULT_PRINCIPAL_NAME = 'EUGENE A. BATILONG'
 
@@ -72,13 +75,13 @@ class Subject(models.Model):
     class Meta:
         ordering = ['grade_level', 'name']
 
-    # Name/code aliases for Edukasyon sa Pagpapakatao (Values Education), the
-    # only learning area that uses the Cognitive/Affective/Behavioral domains.
+    # Values Education uses the Cognitive/Affective/Behavioral domains.
     ESP_NAME_ALIASES = {
-        'edukasyon sa pagpapakatao', 'gmrc', 'gmrc / values education',
-        'values education', 'esp',
+        'edukasyon sa pagpapakatao', 'esp', 'values education',
+        'gmrc', 'gmrc/values education', 'gmrc / values education',
+        'grmc', VALUES_EDUCATION_NAME.lower(), 'grmc / values education',
     }
-    ESP_CODE_ALIASES = {'esp', 'gmrc', 've'}
+    ESP_CODE_ALIASES = {'esp', 'gmrc', 'grmc', 've'}
 
     def __str__(self):
         return f"{self.code} - {self.name}"

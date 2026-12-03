@@ -6,7 +6,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from accounts.models import User, AuditLog
-from academics.models import SchoolYear, GradeLevel, Section, Subject, TeacherAssignment, GradingPeriod
+from academics.models import SchoolYear, GradeLevel, Section, Subject, TeacherAssignment, GradingPeriod, VALUES_EDUCATION_NAME
 from students.models import Student, ENROLLED_STATUSES
 from grades.models import Grade, GradeSubmission, GradeValidation, transmute_grade
 from grades.mapeh import is_mapeh_subject
@@ -217,7 +217,7 @@ class Command(BaseCommand):
             'Mathematics': 'MATH',
             'Science': 'SCI',
             'Araling Panlipunan': 'AP',
-            'Edukasyon sa Pagpapakatao': 'EsP',
+            VALUES_EDUCATION_NAME: 'EsP',
             'MAPEH': 'MAPEH',
             'Music': 'MUSIC',
             'Arts': 'ARTS',

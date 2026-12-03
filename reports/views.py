@@ -19,6 +19,7 @@ from grades.mapeh import (
 from academics.models import (
     SchoolProfile,
     SchoolYear, GradeLevel, Section, Subject, GradingPeriod, TeacherAssignment,
+    VALUES_EDUCATION_NAME,
 )
 from academics.filters import select_school_year
 from accounts.models import User
@@ -64,7 +65,7 @@ SCHOOL_DIVISION = 'Zamboanga del Sur'
 SCHOOL_DISTRICT = 'Dumingag I'
 
 # Learning-area order used on the Class Summary (Master Grade Sheet), matching
-# the printed form: core subjects first, then MAPEH, GMRC/VE and EPP/TLE.
+# the printed form: core subjects first, then MAPEH, GRMC/VE and EPP/TLE.
 CLASS_SUMMARY_SUBJECT_ORDER = [
     'Filipino',
     'English',
@@ -72,14 +73,14 @@ CLASS_SUMMARY_SUBJECT_ORDER = [
     'Science',
     'Araling Panlipunan (AP)',
     'MAPEH',
-    'GMRC / Values Education',
+    VALUES_EDUCATION_NAME,
     'EPP/TLE',
 ]
 
 # Compact column headings for the Class Summary, mirroring the printed sheet.
 CLASS_SUMMARY_SHORT_LABELS = {
     'Araling Panlipunan (AP)': 'AP',
-    'GMRC / Values Education': 'GMRC/VE',
+    VALUES_EDUCATION_NAME: 'GRMC/VE',
     'Physical Education and Health': 'PE and Health',
 }
 
@@ -92,7 +93,7 @@ CANONICAL_SUBJECT_ROWS = [
     ('Mathematics', {'mathematics', 'math'}),
     ('Science', {'science'}),
     ('Araling Panlipunan (AP)', {'araling panlipunan', 'araling panlipunan (ap)', 'ap'}),
-    ('GMRC / Values Education', {'edukasyon sa pagpapakatao', 'gmrc', 'gmrc / values education', 'values education', 'esp'}),
+    (VALUES_EDUCATION_NAME, Subject.ESP_NAME_ALIASES),
     ('EPP/TLE', {'technology and livelihood education', 'epp/tle', 'epp / tle', 'epp', 'tle'}),
     ('MAPEH', {'mapeh'}),
 ]
