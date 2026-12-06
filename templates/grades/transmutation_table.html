@@ -9,10 +9,19 @@
             <h1 class="text-xl font-bold text-gray-900 dark:text-white">Transmutation Table</h1>
             <p class="text-sm text-gray-500 dark:text-gray-400">Basis for converting the initial grade into the term grade</p>
         </div>
-        <a href="{% url 'grades:grade_list' %}" class="inline-flex items-center gap-2 btn btn-secondary">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
-            Back to Grades
-        </a>
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="window.dispatchEvent(new CustomEvent('open-modal', { detail: { url: '{% url 'grades:transmutation_band_create' %}' } }))" class="btn btn-primary">
+                Add Band
+            </button>
+            <form method="post" action="{% url 'grades:transmutation_reset' %}" onsubmit="return confirm('Reset all transmutation bands to DepEd defaults?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-secondary">Reset Defaults</button>
+            </form>
+            <a href="{% url 'grades:grade_list' %}" class="inline-flex items-center gap-2 btn btn-secondary">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                Back to Grades
+            </a>
+        </div>
     </div>
 
     <!-- Workflow -->
@@ -37,14 +46,22 @@
                             <th class="px-4 py-3 text-left font-medium">Initial Grade (Min)</th>
                             <th class="px-4 py-3 text-left font-medium">Initial Grade (Max)</th>
                             <th class="px-4 py-3 text-right font-medium">Term Grade</th>
+                            <th class="px-4 py-3 text-right font-medium">Actions</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-500/15">
-                        {% for low, high, term in bands %}
+                        {% for band in bands %}
                         <tr>
-                            <td class="px-4 py-2 text-left">{{ low|floatformat:2 }}</td>
-                            <td class="px-4 py-2 text-left">{{ high|floatformat:2 }}</td>
-                            <td class="px-4 py-2 text-right font-semibold text-primary">{{ term }}</td>
+                            <td class="px-4 py-2 text-left">{{ band.min_initial|floatformat:2 }}</td>
+                            <td class="px-4 py-2 text-left">{{ band.max_initial|floatformat:2 }}</td>
+                            <td class="px-4 py-2 text-right font-semibold text-primary">{{ band.transmuted_grade }}</td>
+                            <td class="px-4 py-2 text-right whitespace-nowrap">
+                                <button type="button" onclick="window.dispatchEvent(new CustomEvent('open-modal', { detail: { url: '{% url 'grades:transmutation_band_edit' band.pk %}' } }))" class="link-action mr-2">Edit</button>
+                                <form method="post" action="{% url 'grades:transmutation_band_delete' band.pk %}" class="inline" onsubmit="return confirm('Delete band for term grade {{ band.transmuted_grade }}?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="link-action link-action-danger">Delete</button>
+                                </form>
+                            </td>
                         </tr>
                         {% endfor %}
                     </tbody>

@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load pagination_tags %}
 {% block title %}Audit Logs{% endblock %}
 {% block page_title %}Audit Logs{% endblock %}
 {% block content %}
@@ -66,14 +67,18 @@
             </table>
         </div>
         {% if logs.has_other_pages %}
-        <div class="px-4 py-3 border-t border-gray-100 dark:border-slate-700 flex items-center justify-between">
+        <div class="px-4 py-3 border-t border-gray-100 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
             <p class="text-sm text-gray-500">Showing {{ logs.start_index }}-{{ logs.end_index }} of {{ logs.paginator.count }}</p>
-            <div class="flex gap-1">
+            <div class="flex flex-wrap items-center gap-1">
                 {% if logs.has_previous %}
                 <a href="?page={{ logs.previous_page_number }}" class="page-link">&laquo;</a>
                 {% endif %}
-                {% for num in logs.paginator.page_range %}
+                {% for num in logs|elided_page_range %}
+                {% if num == logs.paginator.ELLIPSIS %}
+                <span class="px-2 text-sm text-gray-400 select-none" aria-hidden="true">{{ num }}</span>
+                {% else %}
                 <a href="?page={{ num }}" class="page-link {% if logs.number == num %}is-active{% endif %}">{{ num }}</a>
+                {% endif %}
                 {% endfor %}
                 {% if logs.has_next %}
                 <a href="?page={{ logs.next_page_number }}" class="page-link">&raquo;</a>

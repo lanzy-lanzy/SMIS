@@ -266,7 +266,7 @@ def _average_grade(values):
     return int((sum(present) / Decimal(len(present))).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
 
 
-def _exam_analysis(grades, terms):
+def _exam_analysis(grades, terms, component_key='', component_label=''):
     analyses = []
     for term in terms:
         term_grades = [grade for grade in grades if grade.grading_period_id == term.pk]
@@ -334,7 +334,13 @@ def _exam_analysis(grades, terms):
         add_row('Highest Score', 'highest_score', 'g')
         add_row('Lowest Score', 'lowest_score', 'g')
         add_row('Total Score', 'total_score', 'g')
-        analyses.append({'term': term, 'items': items, 'rows': rows})
+        analyses.append({
+            'term': term,
+            'component': component_key,
+            'component_label': component_label,
+            'items': items,
+            'rows': rows,
+        })
     return analyses
 
 
@@ -894,9 +900,15 @@ def exam_analysis(request):
         GradingPeriod.objects.filter(school_year=school_year).order_by('order')
     ) if school_year else []
 
+    is_mapeh = bool(subject and is_mapeh_subject(subject.name))
+    component_filter = request.GET.get('component', '').strip().lower()
+    valid_components = {key for key, _label, _aliases in MAPEH_COMPONENTS}
+    if not is_mapeh or component_filter not in valid_components:
+        component_filter = ''
+
     analyses = []
     if section and subject and terms:
-        grades = (
+        grades = list(
             Grade.objects
             .filter(
                 section=section,
@@ -906,7 +918,28 @@ def exam_analysis(request):
             )
             .select_related('student', 'grading_period')
         )
-        analyses = _exam_analysis(grades, terms)
+        if is_mapeh:
+            selected_components = [
+                (key, label)
+                for key, label, _aliases in MAPEH_COMPONENTS
+                if not component_filter or key == component_filter
+            ]
+            for term in terms:
+                for comp_key, comp_label in selected_components:
+                    comp_grades = [
+                        g for g in grades
+                        if g.grading_period_id == term.pk and g.component == comp_key
+                    ]
+                    analyses.extend(
+                        _exam_analysis(
+                            comp_grades,
+                            [term],
+                            component_key=comp_key,
+                            component_label=comp_label,
+                        )
+                    )
+        else:
+            analyses = _exam_analysis(grades, terms)
 
     context = {
         **_school_header(school_year),
@@ -916,6 +949,9 @@ def exam_analysis(request):
         'terms': terms,
         'section': section,
         'subject': subject,
+        'is_mapeh': is_mapeh,
+        'mapeh_components': [(key, label) for key, label, _aliases in MAPEH_COMPONENTS],
+        'component_filter': component_filter,
         'exam_analysis': analyses,
         'selected_sy': school_year,
     }

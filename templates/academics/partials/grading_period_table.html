@@ -1,3 +1,4 @@
+{% load pagination_tags %}
 <table id="grading-period-table" class="data-table" hx-get="{% url 'academics:grading_period_list' %}?school_year={{ year_filter }}" hx-trigger="refresh, refreshTable from:body" hx-target="this" hx-swap="outerHTML">
     <thead class="data-table-head">
         <tr>
@@ -56,14 +57,18 @@
 <tfoot>
     <tr>
         <td colspan="7">
-            <div class="px-4 py-3 border-t border-gray-100 dark:border-slate-700 flex items-center justify-between">
+            <div class="px-4 py-3 border-t border-gray-100 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
                 <p class="text-sm text-gray-500">Showing {{ periods.start_index }}-{{ periods.end_index }} of {{ periods.paginator.count }}</p>
-                <div class="flex gap-1">
+                <div class="flex flex-wrap items-center gap-1">
                     {% if periods.has_previous %}
                     <a href="?school_year={{ year_filter }}&amp;page={{ periods.previous_page_number }}" class="page-link">&laquo;</a>
                     {% endif %}
-                    {% for num in periods.paginator.page_range %}
+                    {% for num in periods|elided_page_range %}
+                    {% if num == periods.paginator.ELLIPSIS %}
+                    <span class="px-2 text-sm text-gray-400 select-none" aria-hidden="true">{{ num }}</span>
+                    {% else %}
                     <a href="?school_year={{ year_filter }}&amp;page={{ num }}" class="page-link {% if periods.number == num %}is-active{% endif %}">{{ num }}</a>
+                    {% endif %}
                     {% endfor %}
                     {% if periods.has_next %}
                     <a href="?school_year={{ year_filter }}&amp;page={{ periods.next_page_number }}" class="page-link">&raquo;</a>

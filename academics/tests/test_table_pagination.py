@@ -4,7 +4,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from academics.models import GradeLevel, SchoolYear, Section, Subject
-from accounts.models import User
+from accounts.models import AuditLog, User
 
 from .test_section_bulk_delete import Python314ContextCopyMixin
 
@@ -81,3 +81,15 @@ class TablePaginationSwapTests(Python314ContextCopyMixin, TestCase):
         self.assertNotContains(page, 'x-model="selected"')
         self.assertNotContains(partial, 'name="section_ids"')
         self.assertNotContains(partial, 'hx-trigger="refresh"')
+
+    def test_audit_log_pagination_elides_large_page_ranges(self):
+        AuditLog.objects.bulk_create([
+            AuditLog(user=self.admin, action='update', model_name='Student', description=f'Log {i}')
+            for i in range(360)
+        ])
+        response = self.client.get(reverse('accounts:audit_log_list'))
+        self.assertContains(response, '?page=1"')
+        self.assertContains(response, '?page=2"')
+        self.assertContains(response, '?page=12"')
+        self.assertContains(response, '…')
+        self.assertNotContains(response, '?page=7"')

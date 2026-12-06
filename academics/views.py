@@ -384,8 +384,12 @@ def section_list(request):
     pagination_params.pop("page", None)
     pagination_params["school_year"] = school_year_filter
     carryover_source = None
-    if selected_school_year and not selected_school_year.sections.exists():
-        carryover_source = selected_school_year.find_section_carryover_source()
+    if selected_school_year and (
+        selected_school_year.is_current
+        or not current_year
+        or selected_school_year.name >= current_year.name
+    ):
+        carryover_source = selected_school_year.find_section_carryover_source(previous_only=True)
 
     context = {
         "sections_with_teachers": sections_page,

@@ -149,17 +149,13 @@
                     {% endif %}
 
                     {% if user.is_admin or user.is_teacher or user.is_registrar %}
-                    <a href="{% url 'grades:grade_list' %}" class="app-nav-link {% if request.resolver_match.app_name == 'grades' and request.resolver_match.url_name != 'submission_list' and request.resolver_match.url_name != 'submission_validate' %}is-active{% endif %}" @click="if (window.innerWidth < 1024) sidebarOpen = false">
+                    <a href="{% url 'grades:grade_list' %}" class="app-nav-link {% if request.resolver_match.app_name == 'grades' and request.resolver_match.url_name != 'submission_list' and request.resolver_match.url_name != 'submission_validate' and 'transmutation' not in request.resolver_match.url_name %}is-active{% endif %}" @click="if (window.innerWidth < 1024) sidebarOpen = false">
                         <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 4h10a2 2 0 012 2v14H5V6a2 2 0 012-2zm2-1v3h6V3M8 11h8m-8 4h5"/></svg>
                         <span>Class</span>
                     </a>
                     <a href="{% url 'grades:submission_list' %}" class="app-nav-link {% if request.resolver_match.url_name == 'submission_list' or request.resolver_match.url_name == 'submission_validate' %}is-active{% endif %}" @click="if (window.innerWidth < 1024) sidebarOpen = false">
                         <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
                         <span>Submission Review</span>
-                    </a>
-                    <a href="{% url 'grades:transmutation_table' %}" class="app-nav-link {% if request.resolver_match.url_name == 'transmutation_table' %}is-active{% endif %}" @click="if (window.innerWidth < 1024) sidebarOpen = false">
-                        <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 5h16v14H4V5zm0 5h16m-11-5v14m5-14v14"/></svg>
-                        <span>Transmutation Table</span>
                     </a>
                     {% if user.is_teacher %}
                     <a href="{% url 'reports:report_templates' %}" class="app-nav-link {% if request.resolver_match.url_name == 'report_templates' or request.resolver_match.url_name == 'class_record' or request.resolver_match.url_name == 'class_summary' or request.resolver_match.url_name == 'exam_analysis' or request.resolver_match.url_name == 'report_card_select' or request.resolver_match.url_name == 'report_card' or request.resolver_match.url_name == 'report_card_pdf' %}is-active{% endif %}" @click="if (window.innerWidth < 1024) sidebarOpen = false">
@@ -187,6 +183,10 @@
                     <a href="{% url 'accounts:audit_log_list' %}" class="app-nav-link {% if request.resolver_match.url_name == 'audit_log_list' %}is-active{% endif %}" @click="if (window.innerWidth < 1024) sidebarOpen = false">
                         <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 4h12v16H6V4zm3-1h6v3H9V3zm0 8h6m-6 4h6"/></svg>
                         <span>Audit Logs</span>
+                    </a>
+                    <a href="{% url 'grades:transmutation_table' %}" class="app-nav-link {% if 'transmutation' in request.resolver_match.url_name %}is-active{% endif %}" @click="if (window.innerWidth < 1024) sidebarOpen = false">
+                        <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 5h16v14H4V5zm0 5h16m-11-5v14m5-14v14"/></svg>
+                        <span>Transmutation Table</span>
                     </a>
                     {% endif %}
                 {% endif %}

@@ -91,17 +91,37 @@ DESCRIPTOR_BANDS = [
 ]
 
 
+def get_transmutation_bands():
+    """Return active transmutation bands as (min_initial, max_initial, term_grade) tuples.
+
+    Reads from the database-managed TransmutationBand table when populated,
+    falling back to the default TRANSMUTATION_BANDS constant.
+    """
+    try:
+        rows = list(
+            TransmutationBand.objects.order_by('-min_initial', '-transmuted_grade')
+            .values_list('min_initial', 'max_initial', 'transmuted_grade')
+        )
+        if rows:
+            return rows
+    except Exception:
+        pass
+    return list(TRANSMUTATION_BANDS)
+
+
 def transmute_grade(value):
-    """Official term grade for an initial (weighted) grade, per the table above.
+    """Official term grade for an initial (weighted) grade, per the active table.
 
     The input is quantized to 2 decimals first, matching the stored precision of
     `Grade.initial_grade`, so the live preview and the saved record transmute identically.
     """
     initial = Decimal(str(value or 0)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
     initial = max(Decimal('0.00'), min(initial, Decimal('100.00')))
-    for low, _high, transmuted in TRANSMUTATION_BANDS:
+    bands = get_transmutation_bands()
+    for low, _high, transmuted in bands:
         if initial >= low:
             return transmuted
+    return bands[-1][2] if bands else 60
 
 
 def grade_descriptor(value):
@@ -492,3 +512,23 @@ class GradeValidation(models.Model):
 
     def __str__(self):
         return f"Validation for {self.submission}"
+
+
+class TransmutationBand(models.Model):
+    min_initial = models.DecimalField(max_digits=5, decimal_places=2)
+    max_initial = models.DecimalField(max_digits=5, decimal_places=2)
+    transmuted_grade = models.PositiveSmallIntegerField(unique=True)
+
+    class Meta:
+        ordering = ['-min_initial', '-transmuted_grade']
+
+    def __str__(self):
+        return f"{self.min_initial:.2f} - {self.max_initial:.2f} -> {self.transmuted_grade}"
+
+    @classmethod
+    def reset_to_defaults(cls):
+        cls.objects.all().delete()
+        cls.objects.bulk_create([
+            cls(min_initial=low, max_initial=high, transmuted_grade=term)
+            for low, high, term in TRANSMUTATION_BANDS
+        ])

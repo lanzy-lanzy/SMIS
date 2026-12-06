@@ -217,6 +217,16 @@
                 {% endfor %}
             </select>
         </label>
+        {% if is_mapeh %}
+        <label>Component
+            <select name="component" onchange="this.form.submit()">
+                <option value="">All Components (Separate)</option>
+                {% for comp_key, comp_label in mapeh_components %}
+                <option value="{{ comp_key }}" {% if component_filter == comp_key %}selected{% endif %}>{{ comp_label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        {% endif %}
     </form>
 
     <div class="page">
@@ -239,7 +249,7 @@
         {% for analysis in exam_analysis %}
         <div class="exam-analysis">
             <h2>Test/Exam Results Analysis</h2>
-            <div class="analysis-term">{{ analysis.term.name }} &middot; {{ subject.name }}</div>
+            <div class="analysis-term">{{ analysis.term.name }} &middot; {{ subject.name }}{% if analysis.component_label %} &mdash; {{ analysis.component_label }}{% endif %}</div>
             <table>
                 <thead>
                     <tr>

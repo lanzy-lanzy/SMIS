@@ -1,3 +1,4 @@
+{% load pagination_tags %}
 <table id="grade-level-table" class="data-table" hx-get="{% url 'academics:grade_level_list' %}" hx-trigger="refresh" hx-target="this" hx-swap="outerHTML">
     <thead class="data-table-head">
         <tr>
@@ -26,14 +27,18 @@
 <tfoot>
     <tr>
         <td colspan="5">
-            <div class="px-4 py-3 border-t border-gray-100 dark:border-slate-700 flex items-center justify-between">
+            <div class="px-4 py-3 border-t border-gray-100 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
                 <p class="text-sm text-gray-500">Showing {{ grade_levels.start_index }}-{{ grade_levels.end_index }} of {{ grade_levels.paginator.count }}</p>
-                <div class="flex gap-1">
+                <div class="flex flex-wrap items-center gap-1">
                     {% if grade_levels.has_previous %}
                     <a href="?page={{ grade_levels.previous_page_number }}" class="page-link">&laquo;</a>
                     {% endif %}
-                    {% for num in grade_levels.paginator.page_range %}
+                    {% for num in grade_levels|elided_page_range %}
+                    {% if num == grade_levels.paginator.ELLIPSIS %}
+                    <span class="px-2 text-sm text-gray-400 select-none" aria-hidden="true">{{ num }}</span>
+                    {% else %}
                     <a href="?page={{ num }}" class="page-link {% if grade_levels.number == num %}is-active{% endif %}">{{ num }}</a>
+                    {% endif %}
                     {% endfor %}
                     {% if grade_levels.has_next %}
                     <a href="?page={{ grade_levels.next_page_number }}" class="page-link">&raquo;</a>

@@ -183,6 +183,46 @@ class TeacherReportingTests(Python314ContextCopyMixin, TestCase):
         self.assertEqual(st1['total_score'], 14)
         self.assertContains(response, 'Test/Exam Results Analysis')
         self.assertContains(response, 'MPS/PL (%)')
+
+    def test_exam_analysis_keeps_mapeh_ma_and_peh_separate(self):
+        mapeh = Subject.objects.create(name='MAPEH', code='MAPEH7', grade_level=self.section_a.grade_level)
+        TeacherAssignment.objects.create(
+            teacher=self.adviser, subject=mapeh, section=self.section_a, school_year=self.sy,
+        )
+        for student, ma_score, peh_score in ((self.boy, 8, 5), (self.girl, 6, 9)):
+            Grade.objects.create(
+                student=student, subject=mapeh, section=self.section_a, school_year=self.sy,
+                grading_period=self.terms[0], component='ma', status='validated',
+                assessment_1=ma_score, assessment_1_highest=10, quarter_grade=85,
+            )
+            Grade.objects.create(
+                student=student, subject=mapeh, section=self.section_a, school_year=self.sy,
+                grading_period=self.terms[0], component='peh', status='validated',
+                assessment_1=peh_score, assessment_1_highest=10, quarter_grade=88,
+            )
+
+        self.client.force_login(self.adviser)
+        response = self.client.get(reverse('reports:exam_analysis'), {'subject': mapeh.pk})
+        self.assertEqual(response.status_code, 200)
+        analyses = response.context['exam_analysis']
+        # 3 terms x 2 components (MA and PEH kept separate)
+        self.assertEqual(len(analyses), 6)
+        ma_t1, peh_t1 = analyses[0], analyses[1]
+        self.assertEqual(ma_t1['component'], 'ma')
+        self.assertEqual(peh_t1['component'], 'peh')
+        self.assertEqual(ma_t1['items'][0]['examinees'], 2)
+        self.assertEqual(ma_t1['items'][0]['total_score'], 14)   # 8 + 6 (not merged with PEH)
+        self.assertEqual(peh_t1['items'][0]['examinees'], 2)
+        self.assertEqual(peh_t1['items'][0]['total_score'], 14)  # 5 + 9 (not merged with MA)
+        self.assertContains(response, 'Music and Arts')
+        self.assertContains(response, 'Physical Education and Health')
+
+        # Filtering to a single component shows only that component
+        ma_only = self.client.get(
+            reverse('reports:exam_analysis'), {'subject': mapeh.pk, 'component': 'ma'}
+        )
+        self.assertEqual(len(ma_only.context['exam_analysis']), 3)
+        self.assertTrue(all(a['component'] == 'ma' for a in ma_only.context['exam_analysis']))
         self.assertContains(response, 'Standard Deviation')
 
     def test_class_summary_shows_only_advised_section(self):

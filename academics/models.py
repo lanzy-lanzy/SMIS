@@ -32,10 +32,23 @@ class SchoolYear(models.Model):
     def __str__(self):
         return self.name
 
-    def find_section_carryover_source(self, preferred_source=None):
-        """Return the best school year to copy sections from, or None."""
+    def find_section_carryover_source(self, preferred_source=None, previous_only=False):
+        """Return the best school year to copy sections from, or None.
+
+        Prefers the most recent earlier school year (name < self.name) with sections.
+        When previous_only is False, falls back to any other school year with sections.
+        """
         if preferred_source and preferred_source.pk != self.pk and preferred_source.sections.exists():
             return preferred_source
+        earlier = (
+            SchoolYear.objects.exclude(pk=self.pk)
+            .filter(name__lt=self.name, sections__isnull=False)
+            .distinct()
+            .order_by('-name', '-created_at')
+            .first()
+        )
+        if earlier or previous_only:
+            return earlier
         return (
             SchoolYear.objects.exclude(pk=self.pk)
             .filter(sections__isnull=False)

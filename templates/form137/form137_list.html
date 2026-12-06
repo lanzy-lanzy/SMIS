@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load pagination_tags %}
 {% block title %}Form 137{% endblock %}
 {% block page_title %}Form 137 Generation{% endblock %}
 {% block content %}
@@ -174,14 +175,18 @@
             </table>
         </div>
         {% if records.has_other_pages %}
-        <div class="px-4 py-3 border-t border-gray-100 dark:border-slate-700 flex items-center justify-between">
+        <div class="px-4 py-3 border-t border-gray-100 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
             <p class="text-sm text-gray-500">Showing {{ records.start_index }}-{{ records.end_index }} of {{ records.paginator.count }}</p>
-            <div class="flex gap-1">
+            <div class="flex flex-wrap items-center gap-1">
                 {% if records.has_previous %}
                 <a href="?page={{ records.previous_page_number }}&amp;{{ pagination_query }}" class="page-link">&laquo;</a>
                 {% endif %}
-                {% for num in records.paginator.page_range %}
+                {% for num in records|elided_page_range %}
+                {% if num == records.paginator.ELLIPSIS %}
+                <span class="px-2 text-sm text-gray-400 select-none" aria-hidden="true">{{ num }}</span>
+                {% else %}
                 <a href="?page={{ num }}&amp;{{ pagination_query }}" class="page-link {% if records.number == num %}is-active{% endif %}">{{ num }}</a>
+                {% endif %}
                 {% endfor %}
                 {% if records.has_next %}
                 <a href="?page={{ records.next_page_number }}&amp;{{ pagination_query }}" class="page-link">&raquo;</a>
@@ -251,14 +256,18 @@
     </div>
 
     {% if records.has_other_pages %}
-    <div class="mt-4 glass-card px-4 py-3 flex items-center justify-between">
+    <div class="mt-4 glass-card px-4 py-3 flex flex-wrap items-center justify-between gap-2">
         <p class="text-sm text-gray-500">Showing {{ records.start_index }}-{{ records.end_index }} of {{ records.paginator.count }}</p>
-        <div class="flex gap-1">
+        <div class="flex flex-wrap items-center gap-1">
             {% if records.has_previous %}
             <a href="?page={{ records.previous_page_number }}&amp;{{ pagination_query }}" class="page-link">&laquo;</a>
             {% endif %}
-            {% for num in records.paginator.page_range %}
+            {% for num in records|elided_page_range %}
+            {% if num == records.paginator.ELLIPSIS %}
+            <span class="px-2 text-sm text-gray-400 select-none" aria-hidden="true">{{ num }}</span>
+            {% else %}
             <a href="?page={{ num }}&amp;{{ pagination_query }}" class="page-link {% if records.number == num %}is-active{% endif %}">{{ num }}</a>
+            {% endif %}
             {% endfor %}
             {% if records.has_next %}
             <a href="?page={{ records.next_page_number }}&amp;{{ pagination_query }}" class="page-link">&raquo;</a>

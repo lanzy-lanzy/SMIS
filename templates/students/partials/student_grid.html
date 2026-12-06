@@ -1,4 +1,5 @@
 {% load form137_filters %}
+{% load pagination_tags %}
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
     {% for student in students %}
     <div class="group glass-card p-5 transition-all duration-200">
@@ -98,14 +99,18 @@
     {% endfor %}
 </div>
 {% if students.has_other_pages %}
-<div class="mt-4 flex items-center justify-between">
+<div class="mt-4 flex flex-wrap items-center justify-between gap-2">
     <p class="text-sm text-gray-500">Showing {{ students.start_index }}-{{ students.end_index }} of {{ students.paginator.count }}</p>
-    <div class="flex gap-1">
+    <div class="flex flex-wrap items-center gap-1">
         {% if students.has_previous %}
         <a href="?page={{ students.previous_page_number }}&q={{ query }}&grade={{ grade_filter }}&section={{ section_filter }}&status={{ status_filter }}" class="page-link">&laquo;</a>
         {% endif %}
-        {% for num in students.paginator.page_range %}
+        {% for num in students|elided_page_range %}
+        {% if num == students.paginator.ELLIPSIS %}
+        <span class="px-2 text-sm text-gray-400 select-none" aria-hidden="true">{{ num }}</span>
+        {% else %}
         <a href="?page={{ num }}&q={{ query }}&grade={{ grade_filter }}&section={{ section_filter }}&status={{ status_filter }}" class="page-link {% if students.number == num %}is-active{% endif %}">{{ num }}</a>
+        {% endif %}
         {% endfor %}
         {% if students.has_next %}
         <a href="?page={{ students.next_page_number }}&q={{ query }}&grade={{ grade_filter }}&section={{ section_filter }}&status={{ status_filter }}" class="page-link">&raquo;</a>

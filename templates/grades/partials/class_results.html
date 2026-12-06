@@ -1,3 +1,4 @@
+{% load pagination_tags %}
 <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-sm text-gray-600 dark:text-gray-300">
     <p class="font-medium">{{ assignments.paginator.count }} class assignment{{ assignments.paginator.count|pluralize }}{% if filters_active %} found{% endif %}</p>
     {% if current_period %}
@@ -20,8 +21,12 @@
         {% if assignments.has_previous %}
         <a href="?{{ view_query }}&amp;page={{ assignments.previous_page_number }}" class="page-link" aria-label="Previous page">&laquo;</a>
         {% endif %}
-        {% for page in assignments.paginator.page_range %}
+        {% for page in assignments|elided_page_range %}
+        {% if page == assignments.paginator.ELLIPSIS %}
+        <span class="px-2 text-sm text-gray-400 select-none" aria-hidden="true">{{ page }}</span>
+        {% else %}
         <a href="?{{ view_query }}&amp;page={{ page }}" class="page-link {% if assignments.number == page %}is-active{% endif %}" {% if assignments.number == page %}aria-current="page"{% endif %}>{{ page }}</a>
+        {% endif %}
         {% endfor %}
         {% if assignments.has_next %}
         <a href="?{{ view_query }}&amp;page={{ assignments.next_page_number }}" class="page-link" aria-label="Next page">&raquo;</a>

@@ -2,6 +2,7 @@
     <h2 class="font-semibold text-gray-900 dark:text-white">Student directory <span class="text-sm font-normal text-gray-500">({{ students.paginator.count }})</span></h2>
     <span class="text-xs text-gray-500 dark:text-gray-400">{% if selected_school_year %}{{ selected_school_year.name }}{% if selected_school_year.is_current %} (Current){% endif %}{% else %}All school years{% endif %}</span>
 </div>
+{% load pagination_tags %}
 <div class="overflow-x-auto">
 <table class="data-table">
     <caption class="sr-only">Filtered student records</caption>
@@ -120,14 +121,18 @@
     </tbody>
 </table>
 </div>
-<div class="px-4 py-3 border-t border-gray-100 dark:border-slate-700 flex items-center justify-between">
+<div class="px-4 py-3 border-t border-gray-100 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
     <p class="text-sm text-gray-500">Showing {{ students.start_index }}-{{ students.end_index }} of {{ students.paginator.count }}</p>
-    <nav aria-label="Student pages" class="flex flex-wrap gap-1">
+    <nav aria-label="Student pages" class="flex flex-wrap items-center gap-1">
         {% if students.has_previous %}
         <a href="?{{ pagination_query }}&amp;page={{ students.previous_page_number }}" hx-get="?{{ pagination_query }}&amp;page={{ students.previous_page_number }}" hx-target="#student-table" hx-sync="#student-filters:replace" class="page-link">&laquo;</a>
         {% endif %}
-        {% for num in students.paginator.page_range %}
+        {% for num in students|elided_page_range %}
+        {% if num == students.paginator.ELLIPSIS %}
+        <span class="px-2 text-sm text-gray-400 select-none" aria-hidden="true">{{ num }}</span>
+        {% else %}
         <a href="?{{ pagination_query }}&amp;page={{ num }}" hx-get="?{{ pagination_query }}&amp;page={{ num }}" hx-target="#student-table" hx-sync="#student-filters:replace" class="page-link {% if students.number == num %}is-active{% endif %}">{{ num }}</a>
+        {% endif %}
         {% endfor %}
         {% if students.has_next %}
         <a href="?{{ pagination_query }}&amp;page={{ students.next_page_number }}" hx-get="?{{ pagination_query }}&amp;page={{ students.next_page_number }}" hx-target="#student-table" hx-sync="#student-filters:replace" class="page-link">&raquo;</a>

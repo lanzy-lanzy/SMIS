@@ -129,3 +129,32 @@ class SectionCarryOverTests(TestCase):
             f"{reverse('academics:section_list')}?school_year={sy_2027.pk}",
         )
         self.assertEqual(Section.objects.filter(school_year=sy_2027).count(), 2)
+
+    def test_carryover_button_visible_for_current_and_future_years_even_when_non_empty(self):
+        sy_2025 = SchoolYear.objects.create(name='2025-2026', is_current=False)
+        Section.objects.create(name='Rizal', grade_level=self.grade7, school_year=sy_2025)
+        Section.objects.create(name='Luna', grade_level=self.grade7, school_year=sy_2025)
+        sy_2027 = SchoolYear.objects.create(name='2027-2028', is_current=False)
+        Section.objects.create(name='Rizal', grade_level=self.grade7, school_year=sy_2027)
+
+        # Current year (non-empty) still sees carry over from previous year 2025-2026
+        current_resp = self.client.get(reverse('academics:section_list'), {'school_year': self.sy_2026.pk})
+        self.assertContains(current_resp, 'Carry over from 2025-2026')
+
+        # Future year (non-empty) still sees carry over from previous year 2026-2027
+        future_resp = self.client.get(reverse('academics:section_list'), {'school_year': sy_2027.pk})
+        self.assertContains(future_resp, 'Carry over from 2026-2027')
+
+        # Past year does not show carry over button
+        past_resp = self.client.get(reverse('academics:section_list'), {'school_year': sy_2025.pk})
+        self.assertNotContains(past_resp, 'Carry over from')
+
+        # Triggering carryover into current year only adds the missing section ('Luna')
+        self.client.post(
+            reverse('academics:section_carry_over'),
+            {'target_year': self.sy_2026.pk, 'source_year': sy_2025.pk},
+        )
+        self.assertEqual(
+            set(Section.objects.filter(school_year=self.sy_2026).values_list('name', flat=True)),
+            {'Rizal', 'Mabini', 'Luna'},
+        )

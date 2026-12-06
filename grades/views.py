@@ -10,10 +10,11 @@ from django.utils import timezone
 from django.utils.http import urlencode
 from django.views.decorators.http import require_POST
 from .models import (
-    Grade, GradeSubmission, GradeValidation, weighted_initial_grade, transmute_grade,
+    Grade, GradeSubmission, GradeValidation, TransmutationBand, weighted_initial_grade, transmute_grade,
     TRANSMUTATION_BANDS, DESCRIPTOR_BANDS, grade_remarks, scores_missing,
     WW_WEIGHT, PT_WEIGHT, AS_WEIGHT, WW_DOMAIN_SHARES, PT_DOMAIN_SHARES,
 )
+from .forms import TransmutationBandForm
 from academics.filters import subject_name_filter
 from academics.models import TeacherAssignment, GradingPeriod, SchoolYear, Section, Subject, GradeLevel
 from .mapeh import MAPEH_COMPONENTS, is_mapeh_subject, mapeh_component, merge_mapeh_grades
@@ -1354,13 +1355,12 @@ def grade_export(request):
     return response
 
 
-@role_required('admin', 'registrar', 'teacher')
+@admin_required
 def transmutation_table(request):
-    """Reference sheet for the initial -> term grade conversion.
-
-    Rendered from the same band constants the save path uses, so the sheet shown
-    in the sidebar can never drift from how grades are actually transmuted.
-    """
+    """Admin-only management page for the initial -> term grade transmutation table."""
+    if not TransmutationBand.objects.exists():
+        TransmutationBand.reset_to_defaults()
+    bands = list(TransmutationBand.objects.order_by('-min_initial', '-transmuted_grade'))
     descriptor_rows = []
     previous_low = None
     for index, (low, name, summary) in enumerate(DESCRIPTOR_BANDS):
@@ -1374,10 +1374,101 @@ def transmutation_table(request):
         previous_low = low
 
     return render(request, 'grades/transmutation_table.html', {
-        'bands': TRANSMUTATION_BANDS,
+        'bands': bands,
         'descriptors': DESCRIPTOR_BANDS,
         'descriptor_rows': descriptor_rows,
     })
+
+
+@admin_required
+def transmutation_band_create(request):
+    if request.method == 'POST':
+        form = TransmutationBandForm(request.POST)
+        if form.is_valid():
+            band = form.save()
+            AuditLog.objects.create(
+                user=request.user,
+                action='create',
+                model_name='TransmutationBand',
+                object_id=str(band.pk),
+                description=f'Added transmutation band {band}',
+            )
+            messages.success(request, f'Transmutation band for term grade {band.transmuted_grade} added.')
+            if request.headers.get('HX-Request'):
+                return HttpResponse(
+                    '<script>closeModal(); window.location.reload();</script>',
+                    headers={'HX-Trigger': 'closeModal'},
+                )
+            return redirect('grades:transmutation_table')
+    else:
+        form = TransmutationBandForm()
+    return render(request, 'grades/partials/transmutation_band_form.html', {
+        'form': form,
+        'title': 'Add Transmutation Band',
+    })
+
+
+@admin_required
+def transmutation_band_edit(request, pk):
+    band = get_object_or_404(TransmutationBand, pk=pk)
+    if request.method == 'POST':
+        form = TransmutationBandForm(request.POST, instance=band)
+        if form.is_valid():
+            band = form.save()
+            AuditLog.objects.create(
+                user=request.user,
+                action='update',
+                model_name='TransmutationBand',
+                object_id=str(band.pk),
+                description=f'Updated transmutation band {band}',
+            )
+            messages.success(request, f'Transmutation band for term grade {band.transmuted_grade} updated.')
+            if request.headers.get('HX-Request'):
+                return HttpResponse(
+                    '<script>closeModal(); window.location.reload();</script>',
+                    headers={'HX-Trigger': 'closeModal'},
+                )
+            return redirect('grades:transmutation_table')
+    else:
+        form = TransmutationBandForm(instance=band)
+    return render(request, 'grades/partials/transmutation_band_form.html', {
+        'form': form,
+        'band': band,
+        'title': f'Edit Term Grade {band.transmuted_grade}',
+    })
+
+
+@admin_required
+@require_POST
+def transmutation_band_delete(request, pk):
+    band = get_object_or_404(TransmutationBand, pk=pk)
+    label = str(band)
+    band.delete()
+    AuditLog.objects.create(
+        user=request.user,
+        action='delete',
+        model_name='TransmutationBand',
+        object_id=str(pk),
+        description=f'Deleted transmutation band {label}',
+    )
+    messages.success(request, f'Removed transmutation band ({label}).')
+    return redirect('grades:transmutation_table')
+
+
+@admin_required
+@require_POST
+def transmutation_reset(request):
+    with transaction.atomic():
+        TransmutationBand.reset_to_defaults()
+        AuditLog.objects.create(
+            user=request.user,
+            action='update',
+            model_name='TransmutationBand',
+            object_id='all',
+            description='Reset transmutation table to default bands',
+        )
+    messages.success(request, 'Transmutation table reset to default DepEd bands.')
+    return redirect('grades:transmutation_table')
 
 
 @teacher_or_admin_required

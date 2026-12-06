@@ -1,3 +1,4 @@
+{% load pagination_tags %}
 <table id="section-table" class="data-table sections-table"{% if section_selection %} hx-get="{% url 'academics:section_list' %}?{{ pagination_query }}{% if sections_with_teachers.number > 1 %}&amp;page={{ sections_with_teachers.number }}{% endif %}" hx-trigger="refresh" hx-target="this" hx-swap="outerHTML"{% endif %}>
     <thead class="data-table-head">
         <tr>
@@ -98,8 +99,12 @@
                         {% if sections_with_teachers.has_previous %}
                         <a href="?{% if view_type == 'section' %}view=section&amp;{% endif %}{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ sections_with_teachers.previous_page_number }}" class="page-link" aria-label="Previous page">&lsaquo;</a>
                         {% endif %}
-                        {% for num in sections_with_teachers.paginator.page_range %}
+                        {% for num in sections_with_teachers|elided_page_range %}
+                        {% if num == sections_with_teachers.paginator.ELLIPSIS %}
+                        <span class="px-2 text-sm text-gray-400 select-none" aria-hidden="true">{{ num }}</span>
+                        {% else %}
                         <a href="?{% if view_type == 'section' %}view=section&amp;{% endif %}{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ num }}" class="page-link {% if sections_with_teachers.number == num %}is-active{% endif %}" {% if sections_with_teachers.number == num %}aria-current="page"{% endif %}>{{ num }}</a>
+                        {% endif %}
                         {% endfor %}
                         {% if sections_with_teachers.has_next %}
                         <a href="?{% if view_type == 'section' %}view=section&amp;{% endif %}{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ sections_with_teachers.next_page_number }}" class="page-link" aria-label="Next page">&rsaquo;</a>

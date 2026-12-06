@@ -16,5 +16,9 @@ urlpatterns = [
     path('submissions/<int:pk>/delete/', views.submission_delete, name='submission_delete'),
     path('export/', views.grade_export, name='grade_export'),
     path('transmutation/', views.transmutation_table, name='transmutation_table'),
+    path('transmutation/create/', views.transmutation_band_create, name='transmutation_band_create'),
+    path('transmutation/<int:pk>/edit/', views.transmutation_band_edit, name='transmutation_band_edit'),
+    path('transmutation/<int:pk>/delete/', views.transmutation_band_delete, name='transmutation_band_delete'),
+    path('transmutation/reset/', views.transmutation_reset, name='transmutation_reset'),
     path('encode-modal/', views.encode_modal, name='encode_modal'),
 ]

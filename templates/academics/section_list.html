@@ -107,10 +107,22 @@
             <h1 class="sections-title">Sections</h1>
             <p class="sections-description">Review each class group, its adviser, and teaching coverage.</p>
             </div>
-        <button type="button" onclick="window.dispatchEvent(new CustomEvent('open-modal', { detail: { url: '{% url 'academics:section_create' %}{% if selected_school_year %}?school_year={{ selected_school_year.pk }}{% endif %}' } }))" class="btn btn-primary sections-add">
-            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" width="17" height="17"><path d="M10 3.5v13M3.5 10h13" stroke-linecap="round"/></svg>
-            <span>Add section</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+            {% if carryover_source and selected_school_year %}
+            <form method="post" action="{% url 'academics:section_carry_over' %}">
+                {% csrf_token %}
+                <input type="hidden" name="target_year" value="{{ selected_school_year.pk }}">
+                <input type="hidden" name="source_year" value="{{ carryover_source.pk }}">
+                <button type="submit" class="btn btn-secondary sections-add">
+                    <span>Carry over from {{ carryover_source.name }}</span>
+                </button>
+            </form>
+            {% endif %}
+            <button type="button" onclick="window.dispatchEvent(new CustomEvent('open-modal', { detail: { url: '{% url 'academics:section_create' %}{% if selected_school_year %}?school_year={{ selected_school_year.pk }}{% endif %}' } }))" class="btn btn-primary sections-add">
+                <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" width="17" height="17"><path d="M10 3.5v13M3.5 10h13" stroke-linecap="round"/></svg>
+                <span>Add section</span>
+            </button>
+        </div>
     </header>
 
     <form class="sections-filters" method="get" role="search" aria-label="Filter sections">

@@ -1,3 +1,4 @@
+{% load pagination_tags %}
 {% regroup submissions by grading_period as period_groups %}
 
 {% if period_groups %}
@@ -138,14 +139,18 @@
 {% endif %}
 
 {% if submissions.has_other_pages %}
-<div class="mt-4 glass-card px-4 py-3 flex items-center justify-between">
+<div class="mt-4 glass-card px-4 py-3 flex flex-wrap items-center justify-between gap-2">
     <p class="text-sm text-gray-500">Showing {{ submissions.start_index }}-{{ submissions.end_index }} of {{ submissions.paginator.count }}</p>
-    <div class="flex gap-1">
+    <div class="flex flex-wrap items-center gap-1">
         {% if submissions.has_previous %}
         <a href="?page={{ submissions.previous_page_number }}{% if selected_period %}&period={{ selected_period.pk }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if query %}&q={{ query|urlencode }}{% endif %}" class="page-link">&laquo;</a>
         {% endif %}
-        {% for num in submissions.paginator.page_range %}
+        {% for num in submissions|elided_page_range %}
+        {% if num == submissions.paginator.ELLIPSIS %}
+        <span class="px-2 text-sm text-gray-400 select-none" aria-hidden="true">{{ num }}</span>
+        {% else %}
         <a href="?page={{ num }}{% if selected_period %}&period={{ selected_period.pk }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if query %}&q={{ query|urlencode }}{% endif %}" class="page-link {% if submissions.number == num %}is-active{% endif %}">{{ num }}</a>
+        {% endif %}
         {% endfor %}
         {% if submissions.has_next %}
         <a href="?page={{ submissions.next_page_number }}{% if selected_period %}&period={{ selected_period.pk }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if query %}&q={{ query|urlencode }}{% endif %}" class="page-link">&raquo;</a>

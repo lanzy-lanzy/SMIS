@@ -1,3 +1,4 @@
+{% load pagination_tags %}
 <table id="subject-table" class="data-table" hx-get="{% url 'academics:subject_list' %}?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ subjects.number }}" hx-trigger="refresh" hx-target="this" hx-swap="outerHTML">
     <caption class="px-4 py-3 text-left text-sm font-medium text-gray-600 dark:text-gray-300">
         {{ subjects.paginator.count }} subject{{ subjects.paginator.count|pluralize }}{% if filters_active %} found{% endif %}
@@ -42,14 +43,18 @@
 <tfoot>
     <tr>
         <td colspan="5">
-            <div class="px-4 py-3 border-t border-gray-100 dark:border-slate-700 flex items-center justify-between">
+            <div class="px-4 py-3 border-t border-gray-100 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
                 <p class="text-sm text-gray-500">Showing {{ subjects.start_index }}-{{ subjects.end_index }} of {{ subjects.paginator.count }}</p>
-                <nav class="flex flex-wrap gap-1" aria-label="Subject pages">
+                <nav class="flex flex-wrap items-center gap-1" aria-label="Subject pages">
                     {% if subjects.has_previous %}
                     <a href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ subjects.previous_page_number }}" class="page-link" aria-label="Previous page">&laquo;</a>
                     {% endif %}
-                    {% for num in subjects.paginator.page_range %}
+                    {% for num in subjects|elided_page_range %}
+                    {% if num == subjects.paginator.ELLIPSIS %}
+                    <span class="px-2 text-sm text-gray-400 select-none" aria-hidden="true">{{ num }}</span>
+                    {% else %}
                     <a href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ num }}" class="page-link {% if subjects.number == num %}is-active{% endif %}" {% if subjects.number == num %}aria-current="page"{% endif %}>{{ num }}</a>
+                    {% endif %}
                     {% endfor %}
                     {% if subjects.has_next %}
                     <a href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ subjects.next_page_number }}" class="page-link" aria-label="Next page">&raquo;</a>
