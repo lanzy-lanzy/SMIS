@@ -1,21 +1,43 @@
 from django import forms
+from academics.models import SchoolYear, Section
 from .models import Student
 from .promotion import promotion_sections
+
+
+class StudentSectionSelect(forms.Select):
+    def create_option(self, *args, **kwargs):
+        option = super().create_option(*args, **kwargs)
+        instance = getattr(option['value'], 'instance', None)
+        if isinstance(instance, Section):
+            option['attrs']['data-year'] = instance.school_year_id
+            option['attrs']['data-grade'] = instance.grade_level_id
+        return option
 
 
 class StudentForm(forms.ModelForm):
     class Meta:
         model = Student
         fields = ('lrn', 'first_name', 'middle_name', 'last_name', 'suffix', 'sex', 
-                  'birthdate', 'birthplace', 'address', 'phone',
-                  'parent_name', 'parent_phone', 'parent_address',
+                  'birthdate', 'birthplace', 'address',
+                  'parent_name', 'parent_address',
                   'grade_level', 'section', 'school_year', 'status')
         widgets = {
             'birthdate': forms.DateInput(attrs={'type': 'date'}),
+            'section': StudentSectionSelect(),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields['section'].queryset = Section.objects.select_related(
+            'grade_level', 'school_year'
+        ).order_by('grade_level__level', 'name')
+        self.fields['section'].empty_label = 'Select section'
+        self.fields['school_year'].queryset = SchoolYear.objects.order_by('-is_current', '-name')
+        if not self.instance.pk:
+            current_sy = SchoolYear.objects.filter(is_current=True).first()
+            if current_sy:
+                self.initial.setdefault('school_year', current_sy)
+
         for field_name, field in self.fields.items():
             if field_name != 'sex' and field_name != 'status':
                 field.widget.attrs.update({
@@ -51,6 +73,17 @@ class StudentForm(forms.ModelForm):
         if self.instance.pk and current_level and level and level.level > current_level.level:
             raise forms.ValidationError('Use Promote on the student profile to move to a higher grade.')
         return level
+
+    def clean(self):
+        cleaned = super().clean()
+        section = cleaned.get('section')
+        school_year = cleaned.get('school_year')
+        grade_level = cleaned.get('grade_level')
+        if section and school_year and section.school_year_id != school_year.pk:
+            self.add_error('section', 'Selected section does not belong to the chosen school year.')
+        if section and grade_level and section.grade_level_id != grade_level.pk:
+            self.add_error('section', 'Selected section does not belong to the chosen grade level.')
+        return cleaned
 
 
 class StudentCreateForm(StudentForm):

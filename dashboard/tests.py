@@ -198,3 +198,47 @@ class DashboardSchoolYearTests(TestCase):
         for url_name in ('academics:school_year_list', 'academics:grading_period_list'):
             res = self.client.get(reverse(url_name))
             self.assertEqual(res.status_code, 200)
+
+    def test_dashboard_counts_totals_and_enrollment_chart_cleanup(self):
+        original = Grade.objects.get(school_year=self.current_year)
+        # Add an ungraded female learner so AWAITING OUTCOME is non-zero
+        Student.objects.create(
+            lrn='ungraded-1', first_name='Clara', last_name='Reyes', sex='F',
+            birthdate=date(2012, 3, 3), status='continuing',
+            grade_level=original.section.grade_level,
+            section=original.section, school_year=self.current_year,
+        )
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse('dashboard:index'))
+
+        # Enrollment by Grade Level chart removed
+        self.assertNotContains(response, 'Enrollment by Grade Level')
+        self.assertNotContains(response, 'id="enrollmentChart"')
+
+        # Students by grade level bar chart shows total
+        self.assertContains(response, 'Total enrolled')
+        self.assertContains(response, "id: 'barTotals'")
+
+        # Counts behind the graphs: outcomes + awaiting outcome sum to total
+        summary = response.context['sf6_monitoring']
+        self.assertEqual(summary['unclassified'], {'male': 0, 'female': 1, 'total': 1})
+        self.assertContains(response, 'AWAITING OUTCOME')
+        status_rows = [r for r in summary['rows'] if r['label'] in ('PROMOTED', 'CONDITIONAL', 'RETAINED')]
+        total_row = next(r for r in summary['rows'] if r['kind'] == 'total')
+        for key in ('male', 'female', 'total'):
+            self.assertEqual(
+                sum(r['total'][key] for r in status_rows) + summary['unclassified'][key],
+                total_row['total'][key],
+            )
+
+        # Achievement table includes totals row on initial load and HTMX partial
+        ta = response.context['term_achievement']
+        self.assertEqual(ta['totals'], {'male': 1, 'female': 0, 'total': 1})
+        self.assertContains(response, '<th class="p-2 text-left">TOTAL</th>')
+
+        partial = self.client.get(
+            reverse('dashboard:achievement_partial'),
+            {'achievement_term': 'all', 'achievement_grade': 'all'},
+            HTTP_HX_REQUEST='true',
+        )
+        self.assertContains(partial, '<th class="p-2 text-left">TOTAL</th>')

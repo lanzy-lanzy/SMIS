@@ -198,7 +198,7 @@ def build_sf6_summary(school_year):
     grand_total = _empty_counts()
 
     graded_total = 0
-    unclassified_total = 0
+    unclassified_counts = _empty_counts()
     recorded_promoted_total = 0
     if school_year is not None:
         placements = {}
@@ -240,7 +240,7 @@ def build_sf6_summary(school_year):
                 _add(entry['counts'][status], sex)
                 _add(row_totals[status], sex)
             else:
-                unclassified_total += 1
+                _add(unclassified_counts, sex)
             if band:
                 graded_total += 1
                 _add(entry['counts'][band], sex)
@@ -281,6 +281,7 @@ def build_sf6_summary(school_year):
         'enrolled_total': grand_total['total'],
         'graded_total': graded_total,
         'ungraded_total': grand_total['total'] - graded_total,
-        'unclassified_total': unclassified_total,
+        'unclassified_total': unclassified_counts['total'],
+        'unclassified': unclassified_counts,
         'recorded_promoted_total': recorded_promoted_total,
     }

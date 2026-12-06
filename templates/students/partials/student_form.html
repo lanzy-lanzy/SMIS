@@ -5,7 +5,7 @@
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
         </button>
     </div>
-    <form method="post" hx-post="{{ request.path }}" hx-target="#modal-content" hx-swap="innerHTML" class="space-y-6">
+    <form method="post" x-data="studentSectionChoices()" @change="updateChoices($event)" hx-post="{{ request.path }}" hx-target="#modal-content" hx-swap="innerHTML" class="space-y-6">
         {% csrf_token %}
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -83,6 +83,7 @@
             <div>
                 <label class="block text-sm font-medium mb-1">Section</label>
                 {{ form.section }}
+                {% if form.section.errors %}<p class="text-red-500 text-xs mt-1">{{ form.section.errors.0 }}</p>{% endif %}
             </div>
             <div>
                 <label class="block text-sm font-medium mb-1">Status</label>

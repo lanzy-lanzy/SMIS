@@ -2,6 +2,7 @@ import json
 from itertools import product
 
 from django.shortcuts import render, redirect, get_object_or_404
+from django.urls import reverse
 from django.contrib import messages
 from django.http import HttpResponse
 from django.core.paginator import Paginator
@@ -82,6 +83,9 @@ def school_year_create(request):
         form = SchoolYearForm(request.POST)
         if form.is_valid():
             sy = form.save()
+            carried_count, carried_source = getattr(sy, "_carried_over_sections", (0, None))
+            if not sy.is_current and not carried_count:
+                carried_count, carried_source = sy.carry_over_sections(only_if_empty=True)
             AuditLog.objects.create(
                 user=request.user,
                 action="create",
@@ -89,7 +93,24 @@ def school_year_create(request):
                 object_id=str(sy.id),
                 description=f"Created school year {sy.name}",
             )
-            messages.success(request, f"School year {sy.name} created.")
+            if carried_count and carried_source:
+                AuditLog.objects.create(
+                    user=request.user,
+                    action="create",
+                    model_name="Section",
+                    object_id=str(sy.id),
+                    description=(
+                        f"Carried over {carried_count} section"
+                        f"{'s' if carried_count != 1 else ''} from {carried_source.name} to {sy.name}"
+                    ),
+                )
+                messages.success(
+                    request,
+                    f"School year {sy.name} created. Carried over {carried_count} section"
+                    f"{'s' if carried_count != 1 else ''} from {carried_source.name}.",
+                )
+            else:
+                messages.success(request, f"School year {sy.name} created.")
             if request.headers.get("HX-Request"):
                 return HttpResponse(
                     '<script>closeModal(); htmx.trigger("#school-year-table", "refresh");</script>',
@@ -117,7 +138,8 @@ def school_year_edit(request, pk):
     if request.method == "POST":
         form = SchoolYearForm(request.POST, instance=sy)
         if form.is_valid():
-            form.save()
+            sy = form.save()
+            carried_count, carried_source = getattr(sy, "_carried_over_sections", (0, None))
             AuditLog.objects.create(
                 user=request.user,
                 action="update",
@@ -125,7 +147,24 @@ def school_year_edit(request, pk):
                 object_id=str(sy.id),
                 description=f"Updated school year {sy.name}",
             )
-            messages.success(request, f"School year {sy.name} updated.")
+            if carried_count and carried_source:
+                AuditLog.objects.create(
+                    user=request.user,
+                    action="create",
+                    model_name="Section",
+                    object_id=str(sy.id),
+                    description=(
+                        f"Carried over {carried_count} section"
+                        f"{'s' if carried_count != 1 else ''} from {carried_source.name} to {sy.name}"
+                    ),
+                )
+                messages.success(
+                    request,
+                    f"School year {sy.name} updated. Carried over {carried_count} section"
+                    f"{'s' if carried_count != 1 else ''} from {carried_source.name}.",
+                )
+            else:
+                messages.success(request, f"School year {sy.name} updated.")
             if request.headers.get("HX-Request"):
                 return HttpResponse(
                     '<script>closeModal(); htmx.trigger("#school-year-table", "refresh");</script>',
@@ -344,6 +383,10 @@ def section_list(request):
     pagination_params = request.GET.copy()
     pagination_params.pop("page", None)
     pagination_params["school_year"] = school_year_filter
+    carryover_source = None
+    if selected_school_year and not selected_school_year.sections.exists():
+        carryover_source = selected_school_year.find_section_carryover_source()
+
     context = {
         "sections_with_teachers": sections_page,
         "section_selection": True,
@@ -353,6 +396,7 @@ def section_list(request):
         "grade_filter": grade_filter,
         "search_query": search_query,
         "selected_school_year": selected_school_year,
+        "carryover_source": carryover_source,
         "filters_active": bool(
             search_query
             or grade_filter
@@ -388,7 +432,12 @@ def section_create(request):
                 )
             return redirect("academics:section_list")
     else:
-        form = SectionForm()
+        initial = {}
+        requested_sy = request.GET.get("school_year")
+        if requested_sy and requested_sy.isdigit():
+            if SchoolYear.objects.filter(pk=int(requested_sy)).exists():
+                initial["school_year"] = int(requested_sy)
+        form = SectionForm(initial=initial)
     if request.headers.get("HX-Request"):
         return render(
             request,
@@ -526,6 +575,41 @@ def section_bulk_delete(request):
             request, "academics/partials/section_bulk_confirm_delete.html", context
         )
     return render(request, "academics/section_bulk_confirm_delete.html", context)
+
+
+@admin_required
+def section_carry_over(request):
+    if request.method != "POST":
+        return redirect("academics:section_list")
+
+    target_id = request.POST.get("target_year")
+    source_id = request.POST.get("source_year")
+    target = get_object_or_404(SchoolYear, pk=target_id)
+    source = SchoolYear.objects.filter(pk=source_id).first() if source_id else None
+
+    carried_count, resolved_source = target.carry_over_sections(
+        source_year=source, only_if_empty=False
+    )
+    if carried_count and resolved_source:
+        AuditLog.objects.create(
+            user=request.user,
+            action="create",
+            model_name="Section",
+            object_id=str(target.pk),
+            description=(
+                f"Carried over {carried_count} section"
+                f"{'s' if carried_count != 1 else ''} from {resolved_source.name} to {target.name}"
+            ),
+        )
+        messages.success(
+            request,
+            f"Carried over {carried_count} section{'s' if carried_count != 1 else ''} "
+            f"from {resolved_source.name} to {target.name}.",
+        )
+    else:
+        messages.info(request, f"No new sections to carry over into {target.name}.")
+
+    return redirect(f"{reverse('academics:section_list')}?{urlencode({'school_year': target.pk})}")
 
 
 @admin_required

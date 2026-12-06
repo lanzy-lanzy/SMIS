@@ -61,7 +61,9 @@
         <thead><tr><th class="p-2 text-left">Average</th><th class="p-2">Male</th><th class="p-2">Female</th><th class="p-2">Total</th></tr></thead>
         <tbody>{% for label, count in term_achievement.rows %}
         <tr><th class="p-2 text-left">{{ label }}</th><td class="p-2">{{ count.male }}</td><td class="p-2">{{ count.female }}</td><td class="p-2">{{ count.total }}</td></tr>
-        {% endfor %}</tbody>
+        {% endfor %}
+        <tr class="font-semibold border-t border-gray-200 dark:border-white/15"><th class="p-2 text-left">TOTAL</th><td class="p-2">{{ term_achievement.totals.male }}</td><td class="p-2">{{ term_achievement.totals.female }}</td><td class="p-2">{{ term_achievement.totals.total }}</td></tr>
+        </tbody>
     </table>
 </div>
 {% endif %}

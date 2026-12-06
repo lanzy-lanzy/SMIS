@@ -5,8 +5,16 @@
     </div>
     <div class="grid gap-4 lg:grid-cols-2">
         <div class="surface-card p-5">
-            <h3 class="font-semibold">Students by grade level</h3>
-            <p class="mb-4 text-xs text-gray-600 dark:text-gray-300">Enrollment by sex</p>
+            <div class="mb-4 flex items-center justify-between gap-2">
+                <div>
+                    <h3 class="font-semibold">Students by grade level</h3>
+                    <p class="text-xs text-gray-600 dark:text-gray-300">Enrollment by sex</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-lg font-bold leading-none text-primary dark:text-primary-300">{{ sf6_monitoring.enrolled_total }}</p>
+                    <p class="mt-0.5 text-[10px] font-medium text-gray-500 dark:text-gray-400">Total enrolled</p>
+                </div>
+            </div>
             <div style="position:relative;height:280px"><canvas id="sf6Enrollment" role="img" aria-label="Enrollment by grade level and sex"></canvas></div>
         </div>
 
@@ -22,9 +30,15 @@
             <div class="mt-4 overflow-x-auto">
                 <table class="data-table">
                     <thead><tr><th class="p-2 text-left">Measure</th><th class="p-2">Male</th><th class="p-2">Female</th><th class="p-2">Total</th></tr></thead>
-                    <tbody>{% for row in sf6_monitoring.rows %}{% if row.kind == 'total' or row.label == 'PROMOTED' or row.label == 'CONDITIONAL' or row.label == 'RETAINED' %}
+                    <tbody>
+                    {% for row in sf6_monitoring.rows %}{% if row.label == 'PROMOTED' or row.label == 'CONDITIONAL' or row.label == 'RETAINED' %}
                     <tr><th class="p-2 text-left">{{ row.label }}</th><td class="p-2">{{ row.total.male }}</td><td class="p-2">{{ row.total.female }}</td><td class="p-2">{{ row.total.total }}</td></tr>
-                    {% endif %}{% endfor %}</tbody>
+                    {% endif %}{% endfor %}
+                    <tr><th class="p-2 text-left">AWAITING OUTCOME</th><td class="p-2">{{ sf6_monitoring.unclassified.male }}</td><td class="p-2">{{ sf6_monitoring.unclassified.female }}</td><td class="p-2">{{ sf6_monitoring.unclassified.total }}</td></tr>
+                    {% for row in sf6_monitoring.rows %}{% if row.kind == 'total' %}
+                    <tr class="font-semibold border-t border-gray-200 dark:border-white/15"><th class="p-2 text-left">{{ row.label }}</th><td class="p-2">{{ row.total.male }}</td><td class="p-2">{{ row.total.female }}</td><td class="p-2">{{ row.total.total }}</td></tr>
+                    {% endif %}{% endfor %}
+                    </tbody>
                 </table>
                 <div id="achievement-counts-table">
                     <p class="mt-4 font-semibold">
@@ -34,7 +48,9 @@
                         <thead><tr><th class="p-2 text-left">Average</th><th class="p-2">Male</th><th class="p-2">Female</th><th class="p-2">Total</th></tr></thead>
                         <tbody>{% for label, count in term_achievement.rows %}
                         <tr><th class="p-2 text-left">{{ label }}</th><td class="p-2">{{ count.male }}</td><td class="p-2">{{ count.female }}</td><td class="p-2">{{ count.total }}</td></tr>
-                        {% endfor %}</tbody>
+                        {% endfor %}
+                        <tr class="font-semibold border-t border-gray-200 dark:border-white/15"><th class="p-2 text-left">TOTAL</th><td class="p-2">{{ term_achievement.totals.male }}</td><td class="p-2">{{ term_achievement.totals.female }}</td><td class="p-2">{{ term_achievement.totals.total }}</td></tr>
+                        </tbody>
                     </table>
                 </div>
             </div>
@@ -55,12 +71,41 @@
         return document.documentElement.classList.contains('dark') ? '#cbd5e1' : '#475569';
     }
 
-    function bars(id, labels, cells, horizontal) {
+    function bars(id, labels, cells, horizontal, showTotals = false) {
         const canvas = document.getElementById(id);
         if (!canvas) return;
         const existing = Chart.getChart(canvas);
         if (existing) existing.destroy();
         const ink = chartInk();
+        const plugins = [];
+        if (showTotals && !horizontal) {
+            plugins.push({
+                id: 'barTotals',
+                afterDatasetsDraw(chart) {
+                    const { ctx, scales: { x, y } } = chart;
+                    ctx.save();
+                    ctx.fillStyle = ink;
+                    ctx.font = '600 11px system-ui, -apple-system, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'bottom';
+                    chart.data.labels.forEach((_, idx) => {
+                        let total = 0;
+                        let topY = y.getPixelForValue(0);
+                        chart.data.datasets.forEach((ds, dsIdx) => {
+                            if (!chart.isDatasetVisible(dsIdx)) return;
+                            const val = Number(ds.data[idx] || 0);
+                            total += val;
+                            const bar = chart.getDatasetMeta(dsIdx).data[idx];
+                            if (bar && val > 0) {
+                                topY = Math.min(topY, bar.y);
+                            }
+                        });
+                        ctx.fillText(String(total), x.getPixelForValue(idx), topY - 4);
+                    });
+                    ctx.restore();
+                }
+            });
+        }
         new Chart(canvas, {
             type: 'bar',
             data: { labels, datasets: ['Male', 'Female'].map((label, index) => ({
@@ -69,12 +114,25 @@
             })) },
             options: {
                 responsive: true, maintainAspectRatio: false, indexAxis: horizontal ? 'y' : 'x',
-                plugins: { legend: { position: 'bottom', labels: { color: ink, usePointStyle: true } } },
+                plugins: {
+                    legend: { position: 'bottom', labels: { color: ink, usePointStyle: true } },
+                    tooltip: showTotals ? {
+                        mode: 'index',
+                        intersect: false,
+                        callbacks: {
+                            footer(items) {
+                                const sum = items.reduce((acc, item) => acc + (item.parsed.y || 0), 0);
+                                return `Total: ${sum}`;
+                            }
+                        }
+                    } : undefined
+                },
                 scales: {
                     x: { stacked: true, ticks: { color: ink, precision: 0 }, grid: { display: horizontal } },
-                    y: { stacked: true, beginAtZero: true, ticks: { color: ink, precision: 0 }, grid: { display: !horizontal } }
+                    y: { stacked: true, beginAtZero: true, grace: showTotals && !horizontal ? '15%' : 0, ticks: { color: ink, precision: 0 }, grid: { display: !horizontal } }
                 }
-            }
+            },
+            plugins
         });
     }
 
@@ -84,7 +142,7 @@
         bars('sf6Achievement', ['74 and below', '75–79', '80–84', '85–89', '90–100'], JSON.parse(dataEl.textContent), true);
     };
 
-    bars('sf6Enrollment', summary.levels.map(level => level.label), enrollment.cells, false);
+    bars('sf6Enrollment', summary.levels.map(level => level.label), enrollment.cells, false, true);
     window.renderSf6AchievementChart();
     new Chart(document.getElementById('sf6Outcomes'), {
         type: 'doughnut',

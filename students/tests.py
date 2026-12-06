@@ -220,3 +220,84 @@ class SeedSF1ConflictTests(TestCase):
             existing.refresh_from_db()
             self.assertEqual(existing.full_name, 'Ana Reyes')
             self.assertIsNone(existing.section)
+
+
+class StudentFormSectionFilterTests(TestCase):
+    def setUp(self):
+        self.registrar = User.objects.create_user(username='reg-sec', role='registrar')
+        self.sy_2026 = SchoolYear.objects.create(name='2026-2027', is_current=False)
+        self.sy_2027 = SchoolYear.objects.create(name='2027-2028', is_current=True)
+        self.grade7 = GradeLevel.objects.create(name='Grade 7', level=7)
+        self.grade8 = GradeLevel.objects.create(name='Grade 8', level=8)
+        self.sec_2026_g7 = Section.objects.create(
+            name='Rizal', grade_level=self.grade7, school_year=self.sy_2026
+        )
+        self.sec_2027_g7 = Section.objects.create(
+            name='Rizal', grade_level=self.grade7, school_year=self.sy_2027
+        )
+        self.sec_2027_g8 = Section.objects.create(
+            name='Mabini', grade_level=self.grade8, school_year=self.sy_2027
+        )
+        self.student = Student.objects.create(
+            lrn='900001', first_name='Juan', last_name='Dela Cruz', sex='M',
+            birthdate=date(2012, 5, 5), address='Main St', parent_name='Pedro',
+            grade_level=self.grade7, school_year=self.sy_2027,
+            section=self.sec_2027_g7, status='continuing',
+        )
+        self.client.force_login(self.registrar)
+
+    def test_add_and_edit_modals_include_section_year_and_grade_metadata(self):
+        create_response = self.client.get(reverse('students:student_create'), HTTP_HX_REQUEST='true')
+        self.assertContains(create_response, 'x-data="studentSectionChoices()"')
+        self.assertContains(
+            create_response,
+            f'<option value="{self.sec_2026_g7.pk}" data-year="{self.sy_2026.pk}" data-grade="{self.grade7.pk}">Grade 7 - Rizal</option>',
+            html=True,
+        )
+        self.assertContains(
+            create_response,
+            f'<option value="{self.sec_2027_g7.pk}" data-year="{self.sy_2027.pk}" data-grade="{self.grade7.pk}">Grade 7 - Rizal</option>',
+            html=True,
+        )
+
+        edit_response = self.client.get(
+            reverse('students:student_edit', args=[self.student.pk]), HTTP_HX_REQUEST='true'
+        )
+        self.assertContains(edit_response, 'x-data="studentSectionChoices()"')
+        self.assertContains(
+            edit_response,
+            f'<option value="{self.sec_2027_g7.pk}" data-year="{self.sy_2027.pk}" data-grade="{self.grade7.pk}" selected>Grade 7 - Rizal</option>',
+            html=True,
+        )
+        self.assertNotContains(edit_response, 'name="phone"')
+        self.assertNotContains(edit_response, 'name="parent_phone"')
+
+    def test_add_student_defaults_to_current_school_year_and_rejects_mismatched_section(self):
+        create_response = self.client.get(reverse('students:student_create'), HTTP_HX_REQUEST='true')
+        self.assertEqual(create_response.context['form'].initial.get('school_year'), self.sy_2027)
+
+        # Wrong school year for section
+        bad_year_response = self.client.post(
+            reverse('students:student_create'),
+            {
+                'lrn': '900002', 'first_name': 'Liza', 'last_name': 'Santos', 'sex': 'F',
+                'birthdate': '2012-02-02', 'address': 'Street', 'parent_name': 'Parent',
+                'school_year': self.sy_2027.pk, 'grade_level': self.grade7.pk,
+                'section': self.sec_2026_g7.pk, 'status': 'continuing',
+            },
+            HTTP_HX_REQUEST='true',
+        )
+        self.assertContains(bad_year_response, 'Selected section does not belong to the chosen school year.')
+
+        # Wrong grade level for section
+        bad_grade_response = self.client.post(
+            reverse('students:student_create'),
+            {
+                'lrn': '900003', 'first_name': 'Liza', 'last_name': 'Santos', 'sex': 'F',
+                'birthdate': '2012-02-02', 'address': 'Street', 'parent_name': 'Parent',
+                'school_year': self.sy_2027.pk, 'grade_level': self.grade7.pk,
+                'section': self.sec_2027_g8.pk, 'status': 'continuing',
+            },
+            HTTP_HX_REQUEST='true',
+        )
+        self.assertContains(bad_grade_response, 'Selected section does not belong to the chosen grade level.')

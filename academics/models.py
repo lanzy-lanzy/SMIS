@@ -1,4 +1,4 @@
-from django.db import models
+from django.db import models, transaction
 from accounts.models import User
 
 
@@ -32,10 +32,72 @@ class SchoolYear(models.Model):
     def __str__(self):
         return self.name
 
+    def find_section_carryover_source(self, preferred_source=None):
+        """Return the best school year to copy sections from, or None."""
+        if preferred_source and preferred_source.pk != self.pk and preferred_source.sections.exists():
+            return preferred_source
+        return (
+            SchoolYear.objects.exclude(pk=self.pk)
+            .filter(sections__isnull=False)
+            .distinct()
+            .order_by('-is_current', '-name', '-created_at')
+            .first()
+        )
+
+    def carry_over_sections(self, source_year=None, only_if_empty=True):
+        """Copy sections from source_year into this school year.
+
+        Returns (created_count, resolved_source_year). When only_if_empty is True,
+        does nothing if this school year already has sections so switching school
+        years never undoes CRUD edits or deletions.
+        """
+        if not self.pk:
+            return 0, None
+        if only_if_empty and self.sections.exists():
+            return 0, None
+
+        source = self.find_section_carryover_source(preferred_source=source_year)
+        if not source:
+            return 0, None
+
+        existing_keys = set(
+            self.sections.values_list('name', 'grade_level_id')
+        )
+        new_sections = [
+            Section(
+                name=section.name,
+                grade_level_id=section.grade_level_id,
+                school_year=self,
+                adviser_id=section.adviser_id,
+            )
+            for section in source.sections.all()
+            if (section.name, section.grade_level_id) not in existing_keys
+        ]
+        if not new_sections:
+            return 0, source
+
+        Section.objects.bulk_create(new_sections, ignore_conflicts=True)
+        return len(new_sections), source
+
     def save(self, *args, **kwargs):
-        if self.is_current:
-            SchoolYear.objects.filter(is_current=True).exclude(pk=self.pk).update(is_current=False)
-        super().save(*args, **kwargs)
+        with transaction.atomic():
+            was_current = False
+            previous_current = None
+            if self.pk:
+                was_current = SchoolYear.objects.filter(pk=self.pk, is_current=True).exists()
+            if self.is_current:
+                previous_current = (
+                    SchoolYear.objects.filter(is_current=True)
+                    .exclude(pk=self.pk)
+                    .first()
+                )
+                SchoolYear.objects.filter(is_current=True).exclude(pk=self.pk).update(is_current=False)
+            super().save(*args, **kwargs)
+            self._carried_over_sections = (0, None)
+            if self.is_current and not was_current:
+                self._carried_over_sections = self.carry_over_sections(
+                    source_year=previous_current, only_if_empty=True
+                )
 
 
 class GradeLevel(models.Model):

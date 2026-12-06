@@ -153,6 +153,64 @@ function teacherAssignmentChoices() {
     };
 }
 
+function studentSectionChoices() {
+    return {
+        allOptions: [],
+        init() {
+            const section = this.$root.elements.section;
+            if (!section) return;
+            this.allOptions = Array.from(section.options)
+                .filter(option => option.value)
+                .map(option => ({
+                    value: option.value,
+                    text: option.textContent,
+                    year: option.dataset.year || '',
+                    grade: option.dataset.grade || '',
+                }));
+            this.updateChoices();
+        },
+        updateChoices(event) {
+            if (event && event.target && !['school_year', 'grade_level'].includes(event.target.name)) {
+                return;
+            }
+            const { school_year: schoolYear, grade_level: gradeLevel, section } = this.$root.elements;
+            if (!section || !schoolYear) return;
+
+            const year = schoolYear.value;
+            const grade = gradeLevel ? gradeLevel.value : '';
+            const previousValue = section.value;
+
+            const matching = year
+                ? this.allOptions.filter(opt => opt.year === year && (!grade || opt.grade === grade))
+                : [];
+
+            section.innerHTML = '';
+            const placeholder = document.createElement('option');
+            placeholder.value = '';
+            if (!year) {
+                placeholder.textContent = 'Choose school year first';
+            } else if (!matching.length) {
+                placeholder.textContent = 'No sections available';
+            } else {
+                placeholder.textContent = 'Select section';
+            }
+            section.appendChild(placeholder);
+
+            for (const opt of matching) {
+                const el = document.createElement('option');
+                el.value = opt.value;
+                el.textContent = opt.text;
+                el.dataset.year = opt.year;
+                el.dataset.grade = opt.grade;
+                section.appendChild(el);
+            }
+
+            section.disabled = !year || !matching.length;
+            section.value = matching.some(opt => opt.value === previousValue) ? previousValue : '';
+        },
+    };
+}
+
 function assignmentScheduleBuilder(builder) {
     const dayOrder = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     const rows = builder.querySelector('[data-slot-rows]');

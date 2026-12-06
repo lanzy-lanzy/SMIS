@@ -51,6 +51,10 @@ class SectionForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if not self.instance.pk:
+            current_sy = SchoolYear.objects.filter(is_current=True).first()
+            if current_sy:
+                self.initial.setdefault('school_year', current_sy)
         for field in self.fields.values():
             field.widget.attrs.update({
                 'class': 'w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent dark:bg-gray-700 dark:text-white'

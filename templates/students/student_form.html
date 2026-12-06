@@ -4,7 +4,7 @@
 {% block content %}
 <div class="max-w-4xl">
     <div class="glass-card p-6">
-        <form method="post" class="space-y-6">
+        <form method="post" x-data="studentSectionChoices()" @change="updateChoices($event)" class="space-y-6">
             {% csrf_token %}
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
@@ -79,10 +79,12 @@
                 <div>
                     <label class="block text-sm font-medium mb-1">Grade Level</label>
                     {{ form.grade_level }}
+                    {% if form.grade_level.errors %}<p class="text-red-500 text-xs mt-1">{{ form.grade_level.errors.0 }}</p>{% endif %}
                 </div>
                 <div>
                     <label class="block text-sm font-medium mb-1">Section</label>
                     {{ form.section }}
+                    {% if form.section.errors %}<p class="text-red-500 text-xs mt-1">{{ form.section.errors.0 }}</p>{% endif %}
                 </div>
                 <div>
                     <label class="block text-sm font-medium mb-1">Status</label>

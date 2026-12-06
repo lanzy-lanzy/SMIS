@@ -84,6 +84,11 @@ def term_achievement(school_year, learners, official_grades, requested_period=No
             included += 1
 
     labels = ['74 and below', '75–79', '80–84', '85–89', '90–100']
+    totals = {
+        'male': sum(c['male'] for c in counts),
+        'female': sum(c['female'] for c in counts),
+        'total': sum(c['total'] for c in counts),
+    }
     return {
         'periods': periods,
         'selected': selected,
@@ -96,6 +101,7 @@ def term_achievement(school_year, learners, official_grades, requested_period=No
         'selected_grade_label': selected_grade.name if selected_grade else 'All grade levels',
         'counts': counts,
         'rows': list(zip(labels, counts)),
+        'totals': totals,
         'included': included,
         'missing': len(sexes) - included,
     }

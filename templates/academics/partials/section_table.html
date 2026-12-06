@@ -69,9 +69,20 @@
         <tr>
             <td colspan="{% if section_selection %}8{% else %}6{% endif %}">
                 <div class="sections-empty">
+                    {% if section_selection and carryover_source and selected_school_year and not search_query and not grade_filter %}
+                    <strong>No sections in {{ selected_school_year.name }} yet</strong>
+                    <p>Carry over the sections from {{ carryover_source.name }} so you don't have to re-enter them.</p>
+                    <form method="post" action="{% url 'academics:section_carry_over' %}" class="mt-3">
+                        {% csrf_token %}
+                        <input type="hidden" name="target_year" value="{{ selected_school_year.pk }}">
+                        <input type="hidden" name="source_year" value="{{ carryover_source.pk }}">
+                        <button type="submit" class="btn btn-primary btn-sm">Copy sections from {{ carryover_source.name }}</button>
+                    </form>
+                    {% else %}
                     <strong>No sections match these filters</strong>
                     <p>Try a different school year, grade level, or search term.</p>
                     {% if filters_active %}<a href="{% url 'academics:section_list' %}">Clear filters</a>{% endif %}
+                    {% endif %}
                 </div>
             </td>
         </tr>
