@@ -35,9 +35,7 @@
                     <tr><th class="p-2 text-left">{{ row.label }}</th><td class="p-2">{{ row.total.male }}</td><td class="p-2">{{ row.total.female }}</td><td class="p-2">{{ row.total.total }}</td></tr>
                     {% endif %}{% endfor %}
                     <tr><th class="p-2 text-left">AWAITING OUTCOME</th><td class="p-2">{{ sf6_monitoring.unclassified.male }}</td><td class="p-2">{{ sf6_monitoring.unclassified.female }}</td><td class="p-2">{{ sf6_monitoring.unclassified.total }}</td></tr>
-                    {% for row in sf6_monitoring.rows %}{% if row.kind == 'total' %}
-                    <tr class="font-semibold border-t border-gray-200 dark:border-white/15"><th class="p-2 text-left">{{ row.label }}</th><td class="p-2">{{ row.total.male }}</td><td class="p-2">{{ row.total.female }}</td><td class="p-2">{{ row.total.total }}</td></tr>
-                    {% endif %}{% endfor %}
+                    <tr class="font-semibold border-t border-gray-200 dark:border-white/15"><th class="p-2 text-left">TOTAL</th><td class="p-2">{{ sf6_monitoring.enrolled.total.male }}</td><td class="p-2">{{ sf6_monitoring.enrolled.total.female }}</td><td class="p-2">{{ sf6_monitoring.enrolled.total.total }}</td></tr>
                     </tbody>
                 </table>
                 <div id="achievement-counts-table">
@@ -64,7 +62,7 @@
     if (!window.Chart) return;
     const summary = JSON.parse(document.getElementById('sf6-monitoring-data').textContent);
     const rows = summary.rows.filter(row => row.kind === 'data');
-    const enrollment = summary.rows.find(row => row.kind === 'total');
+    const enrollment = summary.enrolled;
     const colors = ['#3b82f6', '#a78bfa'];
 
     function chartInk() {

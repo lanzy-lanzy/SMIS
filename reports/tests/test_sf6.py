@@ -232,12 +232,14 @@ class Sf6SummaryTests(TestCase):
             {'male': 1, 'female': 0, 'total': 1},
         )
 
-    def test_total_counts_enrollment_and_ungraded_learners(self):
+    def test_total_sums_graded_achievement_rows_and_tracks_enrollment(self):
         cells = self._cells('TOTAL')
-        self.assertEqual(cells['GRADE 7'], {'male': 2, 'female': 2, 'total': 4})
+        self.assertEqual(cells['GRADE 7'], {'male': 1, 'female': 2, 'total': 3})
         self.assertEqual(cells['GRADE 8'], {'male': 1, 'female': 0, 'total': 1})
-        self.assertEqual(self._row('TOTAL')['total'], {'male': 3, 'female': 2, 'total': 5})
+        self.assertEqual(self._row('TOTAL')['total'], {'male': 2, 'female': 2, 'total': 4})
+        self.assertEqual(self.summary['enrolled']['total'], {'male': 3, 'female': 2, 'total': 5})
         self.assertEqual(self.summary['enrolled_total'], 5)
+        self.assertEqual(self.summary['graded_total'], 4)
         self.assertEqual(self.summary['ungraded_total'], 1)
 
     def test_other_school_years_are_ignored(self):
@@ -245,7 +247,7 @@ class Sf6SummaryTests(TestCase):
         empty = build_sf6_summary(other)
         self.assertEqual(empty['enrolled_total'], 0)
         self.assertEqual(empty['graded_total'], 0)
-        self.assertEqual(self._row('TOTAL')['total'], {'male': 3, 'female': 2, 'total': 5})
+        self.assertEqual(self._row('TOTAL')['total'], {'male': 2, 'female': 2, 'total': 4})
 
     def test_recorded_promotion_preserves_source_grade_and_outcome(self):
         next_year = SchoolYear.objects.create(name='2026-2027')
@@ -258,7 +260,8 @@ class Sf6SummaryTests(TestCase):
             school_year=next_year, grade_level=self.level8, section=next_section,
         )
         self.summary = build_sf6_summary(self.sy)
-        self.assertEqual(self._cells('TOTAL')['GRADE 7']['total'], 4)
+        self.assertEqual(self.summary['enrolled']['cells'][0]['total'], 4)
+        self.assertEqual(self._cells('TOTAL')['GRADE 7']['total'], 3)
         self.assertEqual(self._cells('PROMOTED')['GRADE 7'], {'male': 1, 'female': 1, 'total': 2})
         self.assertEqual(self.summary['recorded_promoted_total'], 1)
         self.assertEqual(self.summary['ungraded_total'], 1)

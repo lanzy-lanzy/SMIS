@@ -219,16 +219,15 @@ class DashboardSchoolYearTests(TestCase):
         self.assertContains(response, 'Total enrolled')
         self.assertContains(response, "id: 'barTotals'")
 
-        # Counts behind the graphs: outcomes + awaiting outcome sum to total
+        # Counts behind the graphs: outcomes + awaiting outcome sum to enrolled total
         summary = response.context['sf6_monitoring']
         self.assertEqual(summary['unclassified'], {'male': 0, 'female': 1, 'total': 1})
         self.assertContains(response, 'AWAITING OUTCOME')
         status_rows = [r for r in summary['rows'] if r['label'] in ('PROMOTED', 'CONDITIONAL', 'RETAINED')]
-        total_row = next(r for r in summary['rows'] if r['kind'] == 'total')
         for key in ('male', 'female', 'total'):
             self.assertEqual(
                 sum(r['total'][key] for r in status_rows) + summary['unclassified'][key],
-                total_row['total'][key],
+                summary['enrolled']['total'][key],
             )
 
         # Achievement table includes totals row on initial load and HTMX partial

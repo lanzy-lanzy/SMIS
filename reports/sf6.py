@@ -189,13 +189,15 @@ def build_sf6_summary(school_year):
             'level': level,
             'label': f'GRADE {level}',
             'counts': {key: _empty_counts() for key in SF6_ROW_KEYS},
-            'total': _empty_counts(),
+            'enrolled': _empty_counts(),
+            'graded': _empty_counts(),
         }
         for level in SF6_GRADE_LEVELS
     ]
     by_level = {entry['level']: entry for entry in level_entries}
     row_totals = {key: _empty_counts() for key in SF6_ROW_KEYS}
-    grand_total = _empty_counts()
+    enrolled_grand_total = _empty_counts()
+    graded_grand_total = _empty_counts()
 
     graded_total = 0
     unclassified_counts = _empty_counts()
@@ -227,8 +229,8 @@ def build_sf6_summary(school_year):
         })
         for student_id, (level, sex) in placements.items():
             entry = by_level[level.level]
-            _add(entry['total'], sex)
-            _add(grand_total, sex)
+            _add(entry['enrolled'], sex)
+            _add(enrolled_grand_total, sex)
 
             finals = results.get(student_id, {})
             status, band, _average = classify_finals(finals)
@@ -245,6 +247,8 @@ def build_sf6_summary(school_year):
                 graded_total += 1
                 _add(entry['counts'][band], sex)
                 _add(row_totals[band], sex)
+                _add(entry['graded'], sex)
+                _add(graded_grand_total, sex)
 
     rows = []
     for key, label in SF6_STATUS_ROWS:
@@ -268,8 +272,8 @@ def build_sf6_summary(school_year):
     rows.append({
         'kind': 'total',
         'label': 'TOTAL',
-        'cells': [entry['total'] for entry in level_entries],
-        'total': grand_total,
+        'cells': [entry['graded'] for entry in level_entries],
+        'total': graded_grand_total,
     })
 
     return {
@@ -278,9 +282,13 @@ def build_sf6_summary(school_year):
             for entry in level_entries
         ],
         'rows': rows,
-        'enrolled_total': grand_total['total'],
+        'enrolled': {
+            'cells': [entry['enrolled'] for entry in level_entries],
+            'total': enrolled_grand_total,
+        },
+        'enrolled_total': enrolled_grand_total['total'],
         'graded_total': graded_total,
-        'ungraded_total': grand_total['total'] - graded_total,
+        'ungraded_total': enrolled_grand_total['total'] - graded_total,
         'unclassified_total': unclassified_counts['total'],
         'unclassified': unclassified_counts,
         'recorded_promoted_total': recorded_promoted_total,
