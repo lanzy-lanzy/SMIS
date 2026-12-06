@@ -301,3 +301,49 @@ class StudentFormSectionFilterTests(TestCase):
             HTTP_HX_REQUEST='true',
         )
         self.assertContains(bad_grade_response, 'Selected section does not belong to the chosen grade level.')
+
+
+class SeedPromotableStudentsCommandTests(TestCase):
+    def test_seed_command_creates_five_immediately_promotable_students(self):
+        from students.promotion import promote_cohort, promotion_destinations, promotion_issues
+
+        grade7 = GradeLevel.objects.create(name='Grade 7', level=7)
+        Subject.objects.create(name='MAPEH', code='MAPEH7', grade_level=grade7, is_active=True)
+        Subject.objects.create(name='Science', code='SCI7', grade_level=grade7, is_active=True)
+
+        out = StringIO()
+        call_command('seed_promotable_students', stdout=out)
+        self.assertIn('Promotion ready: 5/5 students.', out.getvalue())
+
+        source_year = SchoolYear.objects.get(name='2026-2027')
+        target_year = SchoolYear.objects.get(name='2027-2028')
+        self.assertTrue(target_year.is_current)
+
+        cohort = Student.objects.filter(school_year=source_year, grade_level=grade7)
+        self.assertEqual(cohort.count(), 5)
+
+        destination = promotion_destinations(source_year, grade7).first()
+        self.assertIsNotNone(destination)
+        self.assertEqual(promotion_issues(list(cohort), source_year, grade7, destination), {})
+
+        registrar = User.objects.create_user(username='promo-reg', role='registrar')
+        promote_cohort(
+            cohort,
+            list(cohort.values_list('pk', flat=True)),
+            source_year,
+            grade7,
+            destination.pk,
+            registrar,
+        )
+        self.assertEqual(StudentPromotion.objects.count(), 5)
+        self.assertEqual(Student.objects.filter(school_year=target_year, section=destination).count(), 5)
+
+        # --revert cleanly removes seeded students, their promotions, empty sample sections, and restores source year
+        revert_out = StringIO()
+        call_command('seed_promotable_students', '--revert', stdout=revert_out)
+        self.assertIn('removed 5 sample student(s)', revert_out.getvalue())
+        self.assertEqual(Student.objects.filter(lrn__startswith='990').count(), 0)
+        self.assertEqual(StudentPromotion.objects.count(), 0)
+        self.assertFalse(Section.objects.filter(name='Promo Sample').exists())
+        source_year.refresh_from_db()
+        self.assertTrue(source_year.is_current)
