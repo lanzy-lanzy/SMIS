@@ -220,7 +220,7 @@
         {% if is_mapeh %}
         <label>Component
             <select name="component" onchange="this.form.submit()">
-                <option value="">All Components (Separate)</option>
+                <option value="">All (MA, PEH &amp; Consolidated)</option>
                 {% for comp_key, comp_label in mapeh_components %}
                 <option value="{{ comp_key }}" {% if component_filter == comp_key %}selected{% endif %}>{{ comp_label }}</option>
                 {% endfor %}

@@ -266,6 +266,42 @@ def _average_grade(values):
     return int((sum(present) / Decimal(len(present))).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
 
 
+def _consolidate_mapeh_grades(grades, term):
+    """Combine MA and PEH scores per student for one term into consolidated records."""
+    term_grades = [g for g in grades if g.grading_period_id == term.pk and g.component in ('ma', 'peh')]
+    if not term_grades:
+        return []
+
+    by_student = {}
+    comp_max = {1: {}, 2: {}, 3: {}}
+    for grade in term_grades:
+        by_student.setdefault(grade.student_id, {})[grade.component] = grade
+        for number in (1, 2, 3):
+            highest = getattr(grade, f'assessment_{number}_highest')
+            if highest is not None:
+                prev = comp_max[number].get(grade.component)
+                comp_max[number][grade.component] = max(prev, highest) if prev is not None else highest
+
+    consolidated_highest = {
+        number: sum(comp_max[number].values()) if comp_max[number] else None
+        for number in (1, 2, 3)
+    }
+
+    consolidated = []
+    for comp_map in by_student.values():
+        attrs = {'grading_period_id': term.pk}
+        for number in (1, 2, 3):
+            scores = [
+                getattr(g, f'assessment_{number}')
+                for g in comp_map.values()
+                if getattr(g, f'assessment_{number}') is not None
+            ]
+            attrs[f'assessment_{number}'] = sum(scores) if scores else None
+            attrs[f'assessment_{number}_highest'] = consolidated_highest[number]
+        consolidated.append(SimpleNamespace(**attrs))
+    return consolidated
+
+
 def _exam_analysis(grades, terms, component_key='', component_label=''):
     analyses = []
     for term in terms:
@@ -902,7 +938,10 @@ def exam_analysis(request):
 
     is_mapeh = bool(subject and is_mapeh_subject(subject.name))
     component_filter = request.GET.get('component', '').strip().lower()
-    valid_components = {key for key, _label, _aliases in MAPEH_COMPONENTS}
+    mapeh_options = [
+        (key, label) for key, label, _aliases in MAPEH_COMPONENTS
+    ] + [('consolidated', 'Consolidated (MA + PEH)')]
+    valid_components = {key for key, _label in mapeh_options}
     if not is_mapeh or component_filter not in valid_components:
         component_filter = ''
 
@@ -919,17 +958,20 @@ def exam_analysis(request):
             .select_related('student', 'grading_period')
         )
         if is_mapeh:
-            selected_components = [
+            selected_options = [
                 (key, label)
-                for key, label, _aliases in MAPEH_COMPONENTS
+                for key, label in mapeh_options
                 if not component_filter or key == component_filter
             ]
             for term in terms:
-                for comp_key, comp_label in selected_components:
-                    comp_grades = [
-                        g for g in grades
-                        if g.grading_period_id == term.pk and g.component == comp_key
-                    ]
+                for comp_key, comp_label in selected_options:
+                    if comp_key == 'consolidated':
+                        comp_grades = _consolidate_mapeh_grades(grades, term)
+                    else:
+                        comp_grades = [
+                            g for g in grades
+                            if g.grading_period_id == term.pk and g.component == comp_key
+                        ]
                     analyses.extend(
                         _exam_analysis(
                             comp_grades,
@@ -950,7 +992,7 @@ def exam_analysis(request):
         'section': section,
         'subject': subject,
         'is_mapeh': is_mapeh,
-        'mapeh_components': [(key, label) for key, label, _aliases in MAPEH_COMPONENTS],
+        'mapeh_components': mapeh_options,
         'component_filter': component_filter,
         'exam_analysis': analyses,
         'selected_sy': school_year,

@@ -205,24 +205,31 @@ class TeacherReportingTests(Python314ContextCopyMixin, TestCase):
         response = self.client.get(reverse('reports:exam_analysis'), {'subject': mapeh.pk})
         self.assertEqual(response.status_code, 200)
         analyses = response.context['exam_analysis']
-        # 3 terms x 2 components (MA and PEH kept separate)
-        self.assertEqual(len(analyses), 6)
-        ma_t1, peh_t1 = analyses[0], analyses[1]
+        # 3 terms x 3 tables (MA, PEH, and Consolidated MA + PEH)
+        self.assertEqual(len(analyses), 9)
+        ma_t1, peh_t1, cons_t1 = analyses[0], analyses[1], analyses[2]
         self.assertEqual(ma_t1['component'], 'ma')
         self.assertEqual(peh_t1['component'], 'peh')
+        self.assertEqual(cons_t1['component'], 'consolidated')
         self.assertEqual(ma_t1['items'][0]['examinees'], 2)
-        self.assertEqual(ma_t1['items'][0]['total_score'], 14)   # 8 + 6 (not merged with PEH)
+        self.assertEqual(ma_t1['items'][0]['total_score'], 14)    # 8 + 6
         self.assertEqual(peh_t1['items'][0]['examinees'], 2)
-        self.assertEqual(peh_t1['items'][0]['total_score'], 14)  # 5 + 9 (not merged with MA)
+        self.assertEqual(peh_t1['items'][0]['total_score'], 14)   # 5 + 9
+        self.assertEqual(cons_t1['items'][0]['examinees'], 2)     # 2 learners (not 4)
+        self.assertEqual(cons_t1['items'][0]['highest_possible'], 20)
+        self.assertEqual(cons_t1['items'][0]['total_score'], 28)  # 14 + 14
+        self.assertEqual(cons_t1['items'][0]['mean'], 14)
+        self.assertEqual(cons_t1['items'][0]['mps'], 70)
         self.assertContains(response, 'Music and Arts')
         self.assertContains(response, 'Physical Education and Health')
+        self.assertContains(response, 'Consolidated (MA + PEH)')
 
         # Filtering to a single component shows only that component
-        ma_only = self.client.get(
-            reverse('reports:exam_analysis'), {'subject': mapeh.pk, 'component': 'ma'}
+        cons_only = self.client.get(
+            reverse('reports:exam_analysis'), {'subject': mapeh.pk, 'component': 'consolidated'}
         )
-        self.assertEqual(len(ma_only.context['exam_analysis']), 3)
-        self.assertTrue(all(a['component'] == 'ma' for a in ma_only.context['exam_analysis']))
+        self.assertEqual(len(cons_only.context['exam_analysis']), 3)
+        self.assertTrue(all(a['component'] == 'consolidated' for a in cons_only.context['exam_analysis']))
         self.assertContains(response, 'Standard Deviation')
 
     def test_class_summary_shows_only_advised_section(self):
